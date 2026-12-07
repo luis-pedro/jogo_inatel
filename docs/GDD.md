@@ -55,6 +55,10 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 - **Caça:** clicar numa ovelha (o cursor vira faca) manda o aldeão livre mais próximo. Ela para, ele a abate com 3 golpes (a cada um ela pisca em vermelho, achata, recua e solta lã), a carne fica no chão e ele a leva para casa com mochila de **15**. Cada ovelha dá **12 a 30** de comida (sorteado): 1 ou 2 viagens.
 - **Planejado:** a mochila já existe (capacidade fixa em `pawn.gd`); falta a madeira que não couber cair no mapa como item (`Terrain/Resources/Wood/Wood Resource`) e fica esperando até um aldeão buscá-la. Hoje a madeira vai direto para o estoque.
 
+## Cenário (só decoração)
+
+Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. Nada disso bloqueia caminho, construção ou clique; ao marcar uma obra, os enfeites do terreno somem.
+
 ## 5. Construções
 
 Assets disponíveis em `assets/Buildings/<Cor> Buildings/`:

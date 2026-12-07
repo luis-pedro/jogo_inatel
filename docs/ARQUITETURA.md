@@ -26,6 +26,7 @@ Scripts ligados a uma única cena podem ficar na mesma pasta da cena (`house.tsc
 |---|---|---|
 | Câmera | `scripts/camera/game_camera.gd` | Pan, zoom e limites do mapa. |
 | Mapa | `scripts/world/world.gd` | Ilha de grama (TileMapLayer montado por código), conversão célula↔mundo (grade de 64 px), células bloqueadas (prédios, árvores) e **pathfinding** com `AStarGrid2D`. |
+| Cenário | `scripts/world/scenery.gd` | Enfeites criados por código, depois dos recursos. Água (espuma, pedras, patinho) fica num nó antes do `Ground`; arbustos e pedras da grama vão para `Entities`. `BuildManager.cells_claimed` remove os que estiverem sob uma construção. |
 | Construção | `scripts/buildings/build_manager.gd`, `building.gd`, `building_data.gd` | Fantasma na grade, validação, custo e criação. Cada tipo de prédio é um `BuildingData` em `data/buildings/*.tres` (inclui `build_time`). |
 | Aldeões | `scripts/units/pawn.gd` | Máquina de estados IDLE ⇄ WALK (passeio), TO_SOURCE → GATHER → TO_HOME (coletar), UPROOT (arrancar toco) e TO_SITE → BUILD (obra). A tabela `JOBS` define, por recurso, mochila, quanto tira por golpe e animações. |
 | Coletáveis (base) | `scripts/resources/gatherable.gd` | `Gatherable` (`Area2D` na camada `collectibles`): célula, `worker`, `resource_type`, `can_harvest()`/`harvest()`, `blocks_movement()`, `react_to_hit()` (efeito no quadro do impacto), posição de trabalho (`get_work_position`) e remoção do mapa (sinal `removed`). Um recurso novo herda dela e ganha uma linha em `Pawn.JOBS`. |
@@ -46,6 +47,7 @@ Para adicionar um prédio novo: duplique `data/buildings/house.tres`, troque `di
 | Nó | Conteúdo |
 |---|---|
 | `Water` | Fundo de água (`z_index = -10`). |
+| `World/Scenery` | Espuma, pedras e patinho na água, sob a ilha. |
 | `World/Ground` | Chão (TileMapLayer). Nunca se sobrepõe. |
 | `Entities` (y-sort) | Tudo que fica em pé no chão e pode se sobrepor: prédios, aldeões, inimigos, árvores, minas. **Precisam estar no mesmo nó** para o y-sort funcionar. |
 | `Overlay` | Fantasma de construção, seleção, efeitos. Desenhado acima de tudo no mundo. |

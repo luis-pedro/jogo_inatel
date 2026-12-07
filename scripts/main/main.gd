@@ -43,6 +43,7 @@ const GOLD_TREE_MARGIN := 1.5
 ## Carregado pelo caminho (e não pelo nome global `Flock`) para funcionar mesmo quando o editor
 ## aberto ainda não registrou a classe.
 const FlockScript := preload("res://scripts/resources/flock.gd")
+const SceneryScript := preload("res://scripts/world/scenery.gd")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
 const FLOCK_COUNT := 3
@@ -90,6 +91,7 @@ func _ready() -> void:
 	var gold_cells := _spawn_gold()
 	var flock_centers := _spawn_flocks(gold_cells)
 	_spawn_trees(gold_cells, flock_centers)
+	_add_scenery()
 	_camera.position = _world.cell_to_world(_world.get_center_cell())
 	_camera.reset_smoothing()
 
@@ -195,6 +197,15 @@ func _assign_gatherer(source: Gatherable) -> void:
 		_hud.show_message("Nenhum aldeão consegue chegar até lá.")
 		return
 	task.pawn.assign_gather(source, task.path)
+
+
+## Enfeites do mapa (ver `scenery.gd`). Entram por último, nas células que sobraram.
+func _add_scenery() -> void:
+	var scenery := SceneryScript.new()
+	_world.add_child(scenery)
+	_world.move_child(scenery, 0)  # antes do chão: espuma e pedras ficam sob a ilha
+	scenery.populate(_world, _entities)
+	_build_manager.cells_claimed.connect(scenery.clear_cells)
 
 
 ## Cria os veios de ouro e devolve as células ocupadas.
