@@ -1,6 +1,7 @@
 extends Node2D
-## Cenário que só enfeita: espuma na beira da ilha, pedras e um patinho na água, arbustos e
-## pedras na grama. Nada aqui bloqueia caminho, construção ou clique.
+## Cenário do mapa: espuma na beira da ilha, pedras e um patinho na água, arbustos e pedras na
+## grama. Só as pedras da grama atrapalham: bloqueiam o caminho e a construção, como as árvores.
+## O resto é enfeite, e nada aqui é clicável.
 ##
 ## Este nó fica dentro do `World`, antes do `Ground`: o que é filho dele aparece acima da água e
 ## abaixo da ilha. Os enfeites da grama vão para o nó com y_sort, para os aldeões passarem na
@@ -56,11 +57,12 @@ func populate(world: World, entities: Node2D) -> void:
 	_add_foam()
 	_add_water_rocks()
 	_add_duck()
-	_scatter(entities, BUSH_TEXTURES, BUSH_FRAME_SIZE, BUSH_COUNT, 8.0)
-	_scatter(entities, ROCK_TEXTURES, ROCK_FRAME_SIZE, ROCK_COUNT, 0.0)
+	# Pedras primeiro: precisam de mais espaço em volta que os arbustos.
+	_scatter(entities, ROCK_TEXTURES, ROCK_FRAME_SIZE, ROCK_COUNT, 0.0, true)
+	_scatter(entities, BUSH_TEXTURES, BUSH_FRAME_SIZE, BUSH_COUNT, 8.0, false)
 
 
-## Algo foi construído nestas células: os enfeites delas somem.
+## Algo foi construído nestas células: os arbustos delas somem (sobre pedra não se constrói).
 func clear_cells(cells: Array[Vector2i]) -> void:
 	for cell in cells:
 		if _land.has(cell):
@@ -120,8 +122,10 @@ func _add_duck() -> void:
 	swim.tween_property(duck, "position:x", start.x, DUCK_SWIM_SECONDS)
 
 
-## Espalha `count` enfeites por células livres da grama, longe uns dos outros.
-func _scatter(entities: Node2D, textures: Array, frame_size: Vector2i, count: int, fps: float) -> void:
+## Espalha `count` enfeites por células livres da grama, longe uns dos outros. Os `solid`
+## bloqueiam a célula.
+func _scatter(entities: Node2D, textures: Array, frame_size: Vector2i, count: int, fps: float,
+		solid: bool) -> void:
 	var cells: Array[Vector2i] = []
 	var center := _world.get_center_cell()
 	for x in World.MAP_SIZE.x:
@@ -137,17 +141,34 @@ func _scatter(entities: Node2D, textures: Array, frame_size: Vector2i, count: in
 			break
 		if _land.keys().any(func(other: Vector2i): return Vector2(cell - other).length() < LAND_SPACING):
 			continue
+		if solid and not _has_free_ring(cell):
+			continue
 		var texture: Texture2D = textures[added % textures.size()]  # rodízio entre os tipos
 		var item := _make_sprite(_make_frames(texture, frame_size, fps))
 		# A origem do nó fica na base do desenho, para o y_sort ordenar corretamente.
 		var base := texture.get_image().get_region(Rect2i(Vector2i.ZERO, frame_size)).get_used_rect().end.y - 6
 		item.offset = Vector2(0, frame_size.y / 2.0 - base)
-		item.position = _world.cell_to_center(cell) + Vector2(randf_range(-14, 14), randf_range(0, 24))
+		# O que bloqueia fica quase no meio da célula, para o desenho bater com a colisão.
+		var jitter := Vector2(randf_range(-4, 4), randf_range(12, 18)) if solid \
+				else Vector2(randf_range(-14, 14), randf_range(0, 24))
+		item.position = _world.cell_to_center(cell) + jitter
 		item.flip_h = randf() < 0.5
 		entities.add_child(item)
 		item.frame = randi() % item.sprite_frames.get_frame_count("default")
 		_land[cell] = item
 		added += 1
+		if solid:
+			_world.block_cell(cell)
+
+
+## As 8 células vizinhas estão livres. Uma pedra só entra assim: isolada, ela sempre pode ser
+## contornada e nunca tampa o acesso a uma árvore, ao ouro ou à casa.
+func _has_free_ring(cell: Vector2i) -> bool:
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			if not _world.is_cell_free(cell + Vector2i(x, y)):
+				return false
+	return true
 
 
 ## Animação "default" a partir de uma faixa de frames. Com `fps` 0 a imagem fica parada.
