@@ -7,6 +7,8 @@ signal placing_changed(is_placing: bool)
 signal building_completed(building: Building)
 ## Clique de construção recusado; `reason` é a mensagem para o jogador.
 signal placement_failed(reason: String)
+## Um prédio (ou obra) passou a ocupar estas células; o cenário tira os enfeites dali.
+signal cells_claimed(cells: Array[Vector2i])
 
 const BUILDING_SCENE := preload("res://scenes/buildings/building.tscn")
 const VALID_COLOR := Color(0.6, 1.0, 0.6, 0.7)
@@ -108,6 +110,7 @@ func _create_building(data: BuildingData, cell: Vector2i, variant: int) -> Build
 	# Só entra no grupo quando está no mapa (o fantasma também é um Building).
 	building.add_to_group(PhysicsLayers.GROUP_BUILDINGS)
 	buildings_root.add_child(building)
+	cells_claimed.emit(_footprint_cells(data, cell))
 	return building
 
 
