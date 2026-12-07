@@ -94,8 +94,10 @@ func _add_water_rocks() -> void:
 		if inner.has_point(point) \
 				or placed.any(func(other: Vector2): return point.distance_to(other) < WATER_ROCK_SPACING):
 			continue
+		# Em rodízio (as posições já são sorteadas), para todos os tipos aparecerem.
+		var texture: Texture2D = WATER_ROCK_TEXTURES[placed.size() % WATER_ROCK_TEXTURES.size()]
 		placed.append(point)
-		var rock := _make_sprite(_make_frames(WATER_ROCK_TEXTURES.pick_random(), ROCK_FRAME_SIZE, 8.0))
+		var rock := _make_sprite(_make_frames(texture, ROCK_FRAME_SIZE, 8.0))
 		rock.position = point
 		add_child(rock)
 		rock.frame = randi() % rock.sprite_frames.get_frame_count("default")
@@ -135,7 +137,7 @@ func _scatter(entities: Node2D, textures: Array, frame_size: Vector2i, count: in
 			break
 		if _land.keys().any(func(other: Vector2i): return Vector2(cell - other).length() < LAND_SPACING):
 			continue
-		var texture: Texture2D = textures.pick_random()
+		var texture: Texture2D = textures[added % textures.size()]  # rodízio entre os tipos
 		var item := _make_sprite(_make_frames(texture, frame_size, fps))
 		# A origem do nó fica na base do desenho, para o y_sort ordenar corretamente.
 		var base := texture.get_image().get_region(Rect2i(Vector2i.ZERO, frame_size)).get_used_rect().end.y - 6
