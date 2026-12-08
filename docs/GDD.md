@@ -59,6 +59,8 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. As **pedras da grama são obstáculos**, como as árvores: os aldeões e as ovelhas contornam e não dá para construir em cima. Elas nascem isoladas, com as 8 células vizinhas livres, para nunca fechar um caminho. O resto é só enfeite; ao marcar uma obra, os arbustos do terreno somem. Nada disso é clicável. **Planejado:** pedra como recurso coletável.
 
+**Nuvens:** 10 nuvens semitransparentes (os 8 formatos do pack) atravessam o mapa devagar, por cima de tudo, sem atrapalhar cliques.
+
 ## 5. Construções
 
 Assets disponíveis em `assets/Buildings/<Cor> Buildings/`:

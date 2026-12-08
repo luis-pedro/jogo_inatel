@@ -44,6 +44,7 @@ const GOLD_TREE_MARGIN := 1.5
 ## aberto ainda não registrou a classe.
 const FlockScript := preload("res://scripts/resources/flock.gd")
 const SceneryScript := preload("res://scripts/world/scenery.gd")
+const CloudsScript := preload("res://scripts/world/clouds.gd")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
 const FLOCK_COUNT := 3
@@ -92,6 +93,7 @@ func _ready() -> void:
 	var flock_centers := _spawn_flocks(gold_cells)
 	_spawn_trees(gold_cells, flock_centers)
 	_add_scenery()
+	_add_clouds()
 	_camera.position = _world.cell_to_world(_world.get_center_cell())
 	_camera.reset_smoothing()
 
@@ -206,6 +208,14 @@ func _add_scenery() -> void:
 	_world.move_child(scenery, 0)  # antes do chão: espuma e pedras ficam sob a ilha
 	scenery.populate(_world, _entities)
 	_build_manager.cells_claimed.connect(scenery.clear_cells)
+
+
+## Nuvens acima de tudo no mundo, mas abaixo do fantasma de construção (`Overlay`).
+func _add_clouds() -> void:
+	var clouds := CloudsScript.new()
+	add_child(clouds)
+	move_child(clouds, $Overlay.get_index())
+	clouds.populate(_world.get_world_rect())
 
 
 ## Cria os veios de ouro e devolve as células ocupadas.
