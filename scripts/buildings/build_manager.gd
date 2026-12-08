@@ -38,7 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("cancel_build"):
 		stop_placing()
-	elif event.is_action_pressed("rotate_building"):
+	elif event.is_action_pressed("rotate_building") and can_rotate():
 		_variant = (_variant + 1) % _current.textures.size()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -57,9 +57,16 @@ func is_placing() -> bool:
 	return _ghost != null
 
 
+## Só quem tem mais de uma orientação gira (hoje, a casa).
+func can_rotate() -> bool:
+	return _current != null and _current.textures.size() > 1
+
+
 func start_placing(data: BuildingData) -> void:
 	stop_placing()
 	_current = data
+	# A orientação escolhida num prédio pode não existir no outro (o quartel só tem uma).
+	_variant %= data.textures.size()
 	_ghost = BUILDING_SCENE.instantiate()
 	_ghost.setup(data, _cell_under_mouse(data), World.TILE_SIZE, _variant)
 	overlay.add_child(_ghost)
@@ -116,7 +123,8 @@ func _create_building(data: BuildingData, cell: Vector2i, variant: int) -> Build
 
 ## Os aldeões da casa só nascem quando a obra termina.
 func _on_construction_finished(building: Building) -> void:
-	GameState.add_house()
+	if building.data.is_house:
+		GameState.add_house()
 	building_completed.emit(building)
 
 

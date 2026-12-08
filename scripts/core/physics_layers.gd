@@ -13,6 +13,7 @@ const PROJECTILES := 1 << 5  # camada 6: flechas
 
 ## Grupos de nós (para achar tipos sem depender da hierarquia, que é usada pelo y-sort).
 const GROUP_UNITS := &"units"
+const GROUP_SOLDIERS := &"soldiers"
 const GROUP_ENEMIES := &"enemies"
 const GROUP_BUILDINGS := &"buildings"
 const GROUP_COLLECTIBLES := &"collectibles"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/units/warrior.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/Units/Blue Units/Warrior/Warrior_Idle.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="portrait"]
+atlas = ExtResource("3")
+region = Rect2(40, 36, 112, 112)
+
+[resource]
+script = ExtResource("1")
+display_name = "Guerreiro"
+scene = ExtResource("2")
+portrait = SubResource("portrait")
+cost = {
+"food": 20,
+"gold": 10
+}
+train_time = 8.0

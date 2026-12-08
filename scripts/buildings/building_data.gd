@@ -15,3 +15,7 @@ extends Resource
 @export var build_time := 8.0
 ## Canteiro mostrado no terreno antes de o aldeão chegar (esticado para a área ocupada).
 @export var construction_site_texture: Texture2D
+## Casas geram aldeões quando ficam prontas.
+@export var is_house := false
+## Tropa que o prédio treina (um `unit_data.gd`); vazio se não treina nada.
+@export var trains: Resource
