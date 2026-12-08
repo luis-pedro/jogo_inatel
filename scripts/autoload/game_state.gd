@@ -5,6 +5,7 @@ extends Node
 signal resources_changed(resources: Dictionary)
 signal population_changed(population: int)
 signal villagers_changed
+signal soldiers_changed
 
 ## Cada casa construída gera esta quantidade de aldeões.
 const VILLAGERS_PER_HOUSE := 2
@@ -21,6 +22,10 @@ var houses: int = 0
 var population: int = 0
 ## Aldeões ocupados com uma tarefa (ex.: cortando árvore).
 var busy_villagers: int = 0
+## Guerreiros treinados. Não contam como aldeões: não coletam nem constroem.
+var soldiers: int = 0
+## Aldeões a caminho do quartel para virar guerreiros.
+var recruits: int = 0
 
 
 func _ready() -> void:
@@ -33,6 +38,9 @@ func reset() -> void:
 	houses = 0
 	population = 0
 	busy_villagers = 0
+	soldiers = 0
+	recruits = 0
+	soldiers_changed.emit()
 	add_house()
 	resources_changed.emit(resources)
 
@@ -40,6 +48,35 @@ func reset() -> void:
 func add_house() -> void:
 	houses += 1
 	population += VILLAGERS_PER_HOUSE
+	population_changed.emit(population)
+	villagers_changed.emit()
+
+
+func add_soldier() -> void:
+	soldiers += 1
+	soldiers_changed.emit()
+
+
+## Quantos aldeões podem ser mandados ao quartel agora. Sempre sobra um: sem nenhum aldeão não
+## haveria como coletar nem construir casas, e a partida travaria.
+func recruitable_villagers() -> int:
+	return maxi(mini(available_villagers(), population - recruits - 1), 0)
+
+
+## Reserva um aldeão para virar guerreiro. Retorna false se não dá.
+func start_recruit() -> bool:
+	if recruitable_villagers() <= 0:
+		return false
+	recruits += 1
+	reserve_villager()
+	return true
+
+
+## O aldeão entrou no quartel: deixa de existir como aldeão.
+func finish_recruit() -> void:
+	recruits -= 1
+	busy_villagers -= 1
+	population -= 1
 	population_changed.emit(population)
 	villagers_changed.emit()
 

@@ -45,6 +45,8 @@ const GOLD_TREE_MARGIN := 1.5
 const FlockScript := preload("res://scripts/resources/flock.gd")
 const SceneryScript := preload("res://scripts/world/scenery.gd")
 const CloudsScript := preload("res://scripts/world/clouds.gd")
+const TrainerScript := preload("res://scripts/buildings/trainer.gd")
+const UnitData := preload("res://scripts/units/unit_data.gd")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
 const FLOCK_COUNT := 3
@@ -98,8 +100,10 @@ func _ready() -> void:
 	_camera.reset_smoothing()
 
 	_hud.build_requested.connect(_build_manager.start_placing)
+	_hud.menu_opened.connect(_build_manager.stop_placing)
 	_build_manager.placement_failed.connect(_hud.show_message)
-	_build_manager.placing_changed.connect(_hud.set_placing)
+	_build_manager.placing_changed.connect(
+			func(is_placing: bool): _hud.set_placing(is_placing, _build_manager.can_rotate()))
 	_build_manager.placing_changed.connect(func(is_placing: bool): _camera.left_drag_enabled = not is_placing)
 
 
@@ -110,8 +114,8 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_fullscreen"):
 		_toggle_fullscreen()
-	elif event.is_action_pressed("build_house"):
-		_build_manager.start_placing(house_data)
+	elif event.is_action_pressed("build_house"):  # tecla B
+		_hud.toggle_build_menu()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_left_click(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
@@ -129,9 +133,13 @@ func _update_cursor() -> void:
 		var source := _find_gatherable_at(get_global_mouse_position())
 		if source != null and source.can_be_targeted() and source.worker == null:
 			hovered = source.resource_type
+		elif source == null and _find_trainer_at(get_global_mouse_position()) != null:
+			hovered = "building"
 	if hovered == _active_cursor:
 		return
 	_active_cursor = hovered
+	# Mãozinha sobre um prédio que dá para abrir (quartel).
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "building" else Input.CURSOR_ARROW)
 	# Imagem nula volta ao cursor padrão do sistema. O ponto ativo fica no centro da ferramenta.
 	Input.set_custom_mouse_cursor(
 		_tool_cursors.get(hovered),
@@ -163,7 +171,25 @@ func _handle_left_click(event: InputEventMouseButton) -> void:
 func _on_world_clicked(world_point: Vector2) -> void:
 	var source := _find_gatherable_at(world_point)
 	if source != null and source.can_be_targeted():
+		_hud.close_menus()
 		_assign_gatherer(source)
+		return
+	var trainer := _find_trainer_at(world_point)
+	if trainer != null:
+		_hud.open_train_menu(trainer)
+	else:
+		_hud.close_menus()
+
+
+## O quartel pronto sob o ponto (o mais à frente), ou `null`.
+func _find_trainer_at(world_point: Vector2) -> TrainerScript:
+	var best: Building = null
+	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_BUILDINGS):
+		var building := node as Building
+		if building.has_node("Trainer") and building.get_click_rect().has_point(world_point) \
+				and (best == null or building.position.y > best.position.y):
+			best = building
+	return best.get_node("Trainer") if best != null else null
 
 
 ## Pergunta à física o que está sob o ponto, olhando só a camada `collectibles`.
@@ -348,14 +374,41 @@ func _on_resource_removed(source: Gatherable) -> void:
 		_world.release_cell(source.cell)
 
 
-## Cada casa gera seus aldeões, parados em frente à porta (o lado depende da orientação).
+## Prédio pronto: a casa gera aldeões; o quartel passa a poder treinar.
 func _on_building_completed(building: Building) -> void:
+	if building.data.trains != null:
+		var trainer := TrainerScript.new()
+		trainer.name = "Trainer"
+		trainer.setup(building, _world, _door_point(building))
+		trainer.trained.connect(_spawn_soldier.bind(building))
+		building.add_child(trainer)
+	if building.data.is_house:
+		_spawn_villagers(building)
+
+
+## Ponto em frente à porta do prédio.
+func _door_point(building: Building) -> Vector2:
 	var size := Vector2(building.data.footprint * World.TILE_SIZE)
 	var center := building.position + Vector2(size.x / 2.0, -size.y / 2.0)
 	var direction := Vector2(building.data.door_directions[building.variant])
 	# Ponto na borda da área ocupada, saindo da porta, mais uma folga.
 	# A porta pode dar numa árvore ou em outra casa: nesse caso usa o espaço livre mais próximo.
-	var door := _world.nearest_free_point(center + direction * (size / 2.0 + Vector2(36, 36)))
+	return _world.nearest_free_point(center + direction * (size / 2.0 + Vector2(36, 36)))
+
+
+## A tropa recém-treinada sai pela porta e fica de guarda por ali.
+func _spawn_soldier(unit: UnitData, building: Building) -> void:
+	var soldier: Node2D = unit.scene.instantiate()
+	soldier.position = building.get_entrance_point()
+	soldier.setup(_door_point(building), _world)
+	_entities.add_child(soldier)
+	GameState.add_soldier()
+
+
+## Os aldeões da casa aparecem parados em frente à porta (o lado depende da orientação).
+func _spawn_villagers(building: Building) -> void:
+	var door := _door_point(building)
+	var direction := Vector2(building.data.door_directions[building.variant])
 	var along_wall := Vector2(-direction.y, direction.x)
 	for i in GameState.VILLAGERS_PER_HOUSE:
 		var pawn: Pawn = pawn_scene.instantiate()

@@ -1,4 +1,5 @@
-"""Gera assets/custom/house_construction_site.png: o canteiro de obras da casa (2x2 tiles, 128x128 px).
+"""Gera os canteiros de obras em assets/custom/: o da casa (2x2 tiles, 128x128 px) e o do
+quartel (3x2 tiles, 192x128 px).
 
 Arte própria da equipe, desenhada por código para combinar com o Tiny Swords (contorno escuro).
 Uso, na raiz do projeto: python tools/make_construction_site.py
@@ -8,8 +9,11 @@ import random
 import struct
 import zlib
 
-SIZE = 128
-OUTPUT = "assets/custom/house_construction_site.png"
+HEIGHT = 128
+SITES = {
+    "assets/custom/house_construction_site.png": 128,
+    "assets/custom/barracks_construction_site.png": 192,
+}
 
 CLEAR = (0, 0, 0, 0)
 OUTLINE = (34, 32, 52, 255)
@@ -23,12 +27,12 @@ WOOD_LIGHT = (196, 140, 86, 255)
 ROPE = (236, 218, 170, 255)
 ROPE_DARK = (170, 140, 104, 255)
 
-random.seed(7)  # sempre o mesmo desenho
-pixels = [[CLEAR] * SIZE for _ in range(SIZE)]
+width = 128
+pixels = []
 
 
 def put(x, y, color):
-    if 0 <= x < SIZE and 0 <= y < SIZE:
+    if 0 <= x < width and 0 <= y < HEIGHT:
         pixels[y][x] = color
 
 
@@ -53,7 +57,7 @@ def draw_dirt(left, top, right, bottom):
         edge = any((x + dx, y + dy) not in inside for dx in (-2, 0, 2) for dy in (-2, 0, 2))
         put(x, y, DIRT_EDGE if edge else DIRT)
     # Torrões e sulcos.
-    for _ in range(70):
+    for _ in range(70 * width // 128):
         x, y = random.randint(left + 8, right - 14), random.randint(top + 8, bottom - 10)
         color = random.choice((DIRT_DARK, DIRT_DARK, DIRT_LIGHT))
         rect(x, y, x + random.choice((2, 4, 6)), y + 2, color)
@@ -100,22 +104,24 @@ def write_png(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as file:
         file.write(b"\x89PNG\r\n\x1a\n")
-        file.write(chunk(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0)))
+        file.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, HEIGHT, 8, 6, 0, 0, 0)))
         file.write(chunk(b"IDAT", zlib.compress(raw, 9)))
         file.write(chunk(b"IEND", b""))
 
 
-LEFT, RIGHT, BACK, FRONT = 12, 115, 34, 118
-
-draw_dirt(5, 18, 123, 126)
-# Fundo primeiro, frente por último, para a frente ficar por cima.
-draw_rope(LEFT, BACK - 17, RIGHT, BACK - 17, 4)
-draw_rope(LEFT, BACK - 17, LEFT, FRONT - 17, 0)
-draw_rope(RIGHT, BACK - 17, RIGHT, FRONT - 17, 0)
-draw_stake(LEFT, BACK)
-draw_stake(RIGHT, BACK)
-draw_rope(LEFT, FRONT - 17, RIGHT, FRONT - 17, 6)
-draw_stake(LEFT, FRONT)
-draw_stake(RIGHT, FRONT)
-write_png(OUTPUT)
-print("gerado:", OUTPUT)
+for path, width in SITES.items():
+    random.seed(7)  # sempre o mesmo desenho
+    pixels = [[CLEAR] * width for _ in range(HEIGHT)]
+    LEFT, RIGHT, BACK, FRONT = 12, width - 13, 34, 118
+    draw_dirt(5, 18, width - 5, 126)
+    # Fundo primeiro, frente por último, para a frente ficar por cima.
+    draw_rope(LEFT, BACK - 17, RIGHT, BACK - 17, 4)
+    draw_rope(LEFT, BACK - 17, LEFT, FRONT - 17, 0)
+    draw_rope(RIGHT, BACK - 17, RIGHT, FRONT - 17, 0)
+    draw_stake(LEFT, BACK)
+    draw_stake(RIGHT, BACK)
+    draw_rope(LEFT, FRONT - 17, RIGHT, FRONT - 17, 6)
+    draw_stake(LEFT, FRONT)
+    draw_stake(RIGHT, FRONT)
+    write_png(path)
+    print("gerado:", path)

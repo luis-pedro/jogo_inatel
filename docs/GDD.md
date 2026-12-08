@@ -55,9 +55,17 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 - **Caça:** clicar numa ovelha (o cursor vira faca) manda o aldeão livre mais próximo. Ela para, ele a abate com 3 golpes (a cada um ela pisca em vermelho, achata, recua e solta lã), a carne fica no chão e ele a leva para casa com mochila de **15**. Cada ovelha dá **12 a 30** de comida (sorteado): 1 ou 2 viagens.
 - **Planejado:** a mochila já existe (capacidade fixa em `pawn.gd`); falta a madeira que não couber cair no mapa como item (`Terrain/Resources/Wood/Wood Resource`) e fica esperando até um aldeão buscá-la. Hoje a madeira vai direto para o estoque.
 
+## Quartel e guerreiros
+
+- **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo. Recurso que falta aparece em **vermelho**. Clicar num cartão começa a posicionar. Só a **casa** pode ser girada com R.
+- **Quartel:** 3×2 células, **50 madeira** (depois também pedra), erguido por um aldeão em 12 s. Não gera aldeões.
+- **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
+- **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
+- **Guerreiro:** não coleta nem constrói. Fica de guarda perto do quartel. **Planejado:** atacar inimigos.
+
 ## Cenário
 
-Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. As **pedras da grama são obstáculos**, como as árvores: os aldeões e as ovelhas contornam e não dá para construir em cima. Elas nascem isoladas, com as 8 células vizinhas livres, para nunca fechar um caminho. O resto é só enfeite; ao marcar uma obra, os arbustos do terreno somem. Nada disso é clicável. **Planejado:** pedra como recurso coletável.
+Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. As **pedras da grama são obstáculos**, como as árvores: os aldeões e as ovelhas contornam e não dá para construir em cima. Elas nascem isoladas, com as 8 células vizinhas livres, para nunca fechar um caminho. O resto é só enfeite; ao marcar uma obra, os arbustos do terreno somem. Nada disso é clicável. **Planejado para antes da beta:** pedra como recurso coletável.
 
 **Nuvens:** 10 nuvens semitransparentes (os 8 formatos do pack) atravessam o mapa devagar, por cima de tudo, sem atrapalhar cliques.
 
@@ -69,7 +77,7 @@ Assets disponíveis em `assets/Buildings/<Cor> Buildings/`:
 |---|---|---|
 | House (1–3) | +2 aldeões | 20 madeira *(provisório)* |
 | Castle | Centro do reino **[A definir]** | — |
-| Barracks | Treina Warriors / Lancers **[A definir]** | **[A definir]** |
+| Barracks (Quartel) | Transforma aldeões em Warriors (Lancer **[A definir]**) | 50 madeira + pedra no futuro *(provisório)* |
 | Archery | Treina Archers **[A definir]** | **[A definir]** |
 | Monastery | Treina Monks (cura) **[A definir]** | **[A definir]** |
 | Tower | Defesa **[A definir]** | **[A definir]** |
@@ -100,7 +108,7 @@ Assets disponíveis em `assets/Units/<Cor> Units/`:
 
 ## 10. Interface (HUD)
 
-**Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · roda do mouse dá zoom · **B** (ou botão) constrói casa · **R** gira a casa (3 orientações) · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
+**Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · roda do mouse dá zoom · **B** (ou botão) abre o menu de construção · **R** gira a casa (3 orientações) · clique no quartel abre o treino · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
 
 - Contadores de recursos (comida, ouro, madeira) e população.
 - Menu de construção.

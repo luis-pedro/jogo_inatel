@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/buildings/building_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/Buildings/Blue Buildings/Barracks.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/custom/barracks_construction_site.png" id="3"]
+[ext_resource type="Resource" path="res://data/units/warrior.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Quartel"
+textures = Array[Texture2D]([ExtResource("2")])
+door_directions = Array[Vector2i]([Vector2i(0, 1)])
+footprint = Vector2i(3, 2)
+construction_site_texture = ExtResource("3")
+build_time = 12.0
+trains = ExtResource("4")
+cost = {
+"wood": 50
+}

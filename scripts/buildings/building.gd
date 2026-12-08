@@ -94,9 +94,7 @@ func _create_construction_visuals() -> void:
 	_dust = _create_dust()
 	_dust.position = Vector2(footprint_width / 2.0, -_sprite.texture.get_height() * DUST_CENTER_HEIGHT)
 
-	_bar = _create_progress_bar()
-	_bar.position = Vector2((footprint_width - BAR_SIZE.x) / 2.0, -_sprite.texture.get_height() - BAR_SIZE.y)
-	add_child(_bar)
+	_bar = create_progress_bar()
 
 
 func _update_construction_visual() -> void:
@@ -136,7 +134,18 @@ func _create_dust() -> AnimatedSprite2D:
 	return puff
 
 
-func _create_progress_bar() -> ProgressBar:
+## Retângulo do desenho no mundo, para saber se o mouse está sobre o prédio.
+func get_click_rect() -> Rect2:
+	return Rect2(global_position + _sprite.offset, _sprite.texture.get_size())
+
+
+## Ponto bem em frente à porta, onde quem entra some e quem sai aparece.
+func get_entrance_point() -> Vector2:
+	return position + Vector2(data.footprint.x * _tile_size / 2.0, 2.0)
+
+
+## Cria uma barra de progresso acima do prédio (obra, treino de tropas...).
+func create_progress_bar() -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.max_value = 1.0
 	bar.step = 0.0
@@ -150,6 +159,9 @@ func _create_progress_bar() -> ProgressBar:
 	fill.bg_color = Color(0.95, 0.75, 0.2)
 	bar.add_theme_stylebox_override("background", background)
 	bar.add_theme_stylebox_override("fill", fill)
+	var footprint_width := data.footprint.x * _tile_size
+	bar.position = Vector2((footprint_width - BAR_SIZE.x) / 2.0, -_sprite.texture.get_height() - BAR_SIZE.y)
+	add_child(bar)
 	return bar
 
 

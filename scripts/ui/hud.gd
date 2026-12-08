@@ -1,35 +1,103 @@
 class_name Hud
 extends CanvasLayer
-## Interface: recursos, aldeões (disponíveis/total), mensagens e botão de construir casa.
+## Interface: recursos, população, mensagens, menu de construção (tecla B) e menu de treino
+## (aberto ao clicar num quartel).
 
 signal build_requested(data: BuildingData)
+## Um menu abriu: quem estiver posicionando uma construção deve desistir.
+signal menu_opened
 
+const OptionCard := preload("res://scripts/ui/option_card.gd")
+const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const MESSAGE_SECONDS := 2.0
 
-@export var house_data: BuildingData
+## Construções que aparecem no menu, na ordem.
+@export var buildings: Array[BuildingData] = []
 
 var _message_tween: Tween
+var _build_menu: PanelContainer
+var _train_menu: PanelContainer
+var _train_row: HBoxContainer
+var _train_title: Label
+var _train_status: Label
+var _train_card: OptionCard
+var _trainer: TrainerScript
 
 @onready var _resources: Label = %ResourcesLabel
 @onready var _population: Label = %PopulationLabel
-@onready var _build_button: Button = %BuildHouseButton
+@onready var _build_button: Button = %BuildButton
 @onready var _hint: Label = %HintLabel
 @onready var _message: Label = %MessageLabel
 
 
 func _ready() -> void:
-	_build_button.pressed.connect(func(): build_requested.emit(house_data))
+	_build_button.text = "Construir (B)"
+	_build_button.focus_mode = Control.FOCUS_NONE
+	_build_button.pressed.connect(toggle_build_menu)
+	_create_build_menu()
+	_create_train_menu()
 	GameState.resources_changed.connect(_update_resources)
-	GameState.villagers_changed.connect(_update_villagers)
-	_build_button.text = "Construir %s (B)  —  %s" % [house_data.display_name, _format_cost(house_data.cost)]
+	GameState.villagers_changed.connect(_update_population)
+	GameState.villagers_changed.connect(_refresh_cards)
+	GameState.soldiers_changed.connect(_update_population)
 	_update_resources(GameState.resources)
-	_update_villagers()
+	_update_population()
 	_message.modulate.a = 0.0
-	set_placing(false)
+	set_placing(false, false)
 
 
-func set_placing(is_placing: bool) -> void:
+func _process(_delta: float) -> void:
+	if not _train_menu.visible:
+		return
+	var parts: PackedStringArray = []
+	if _trainer.queued > 0:
+		parts.append("Treinando %d%% (%d dentro)" % [int(_trainer.progress * 100.0), _trainer.queued])
+	if _trainer.incoming > 0:
+		parts.append("%d a caminho" % _trainer.incoming)
+	_train_status.text = "Quartel vazio" if parts.is_empty() else "   |   ".join(parts)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cancel_build") and (_build_menu.visible or _train_menu.visible):
+		close_menus()
+		get_viewport().set_input_as_handled()
+
+
+func toggle_build_menu() -> void:
+	var open := not _build_menu.visible
+	close_menus()
+	if open:
+		menu_opened.emit()
+		_build_menu.visible = true
+
+
+func open_train_menu(trainer: TrainerScript) -> void:
+	close_menus()
+	menu_opened.emit()
+	# O cartão depende do que o prédio treina: recria a cada abertura.
+	if _train_card != null:
+		_train_card.queue_free()
+	_trainer = trainer
+	_train_title.text = trainer.title
+	# Além dos recursos, cada guerreiro "custa" um aldeão.
+	var cost: Dictionary = trainer.unit.cost.duplicate()
+	cost["villager"] = 1
+	_train_card = _add_card(_train_row, trainer.unit.display_name, trainer.unit.portrait, cost)
+	_train_card.pressed.connect(_on_train_pressed)
+	_train_menu.visible = true
+
+
+func close_menus() -> void:
+	_build_menu.visible = false
+	_train_menu.visible = false
+
+
+func set_placing(is_placing: bool, can_rotate: bool) -> void:
 	_hint.visible = is_placing
+	_hint.text = ("R: girar   |   " if can_rotate else "") \
+			+ "Clique esquerdo: construir   |   Clique direito / Esc: cancelar"
+	if is_placing:
+		close_menus()
 
 
 ## Mostra um aviso rápido na tela, que some sozinho.
@@ -43,22 +111,96 @@ func show_message(text: String) -> void:
 	_message_tween.tween_property(_message, "modulate:a", 0.0, 0.5)
 
 
+func _create_build_menu() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_build_menu = _create_panel(row)
+	for data in buildings:
+		var card := _add_card(row, data.display_name, data.textures[0], data.cost)
+		card.pressed.connect(_on_build_pressed.bind(data))
+
+
+func _create_train_menu() -> void:
+	var column := VBoxContainer.new()
+	_train_menu = _create_panel(column)
+	_train_title = _create_panel_label(26)
+	column.add_child(_train_title)
+	_train_row = HBoxContainer.new()
+	_train_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(_train_row)
+	_train_status = _create_panel_label(18)
+	_train_status.custom_minimum_size.x = 340
+	column.add_child(_train_status)
+
+
+## Painel de madeira, centralizado na parte de baixo da tela.
+func _create_panel(content: Control) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.36, 0.23, 0.14, 0.95)
+	style.border_color = Color(0.2, 0.12, 0.07)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(12)
+	style.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.visible = false
+	panel.add_child(content)
+	_build_button.get_parent().add_child(panel)
+	_build_button.get_parent().move_child(panel, 0)
+	return panel
+
+
+func _create_panel_label(font_size: int) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+
+func _add_card(row: Control, title: String, picture: Texture2D, cost: Dictionary) -> OptionCard:
+	var card := OptionCard.new()
+	card.setup(title, picture, cost)
+	card.refresh(_stock())
+	row.add_child(card)
+	return card
+
+
+func _on_build_pressed(data: BuildingData) -> void:
+	if not GameState.can_afford(data.cost):
+		show_message("Recursos insuficientes.")
+		return
+	build_requested.emit(data)
+
+
+func _on_train_pressed() -> void:
+	var problem := _trainer.enqueue()
+	if not problem.is_empty():
+		show_message(problem)
+
+
 func _update_resources(resources: Dictionary) -> void:
 	_resources.text = "Comida: %d    Ouro: %d    Madeira: %d" % [
 		resources.get("food", 0), resources.get("gold", 0), resources.get("wood", 0)
 	]
-	_build_button.disabled = not GameState.can_afford(house_data.cost)
+	_refresh_cards()
 
 
-func _update_villagers() -> void:
-	_population.text = "Aldeões: %d disponíveis / %d no total" % [
-		GameState.available_villagers(), GameState.population
+## O que o jogador tem para gastar nos cartões: recursos e aldeões que podem virar guerreiros.
+func _stock() -> Dictionary:
+	var stock: Dictionary = GameState.resources.duplicate()
+	stock["villager"] = GameState.recruitable_villagers()
+	return stock
+
+
+func _refresh_cards() -> void:
+	var stock := _stock()
+	for card in find_children("*", "Button", true, false):
+		if card is OptionCard:
+			card.refresh(stock)
+
+
+func _update_population() -> void:
+	_population.text = "Aldeões: %d disponíveis / %d no total    Guerreiros: %d" % [
+		GameState.available_villagers(), GameState.population, GameState.soldiers
 	]
-
-
-func _format_cost(cost: Dictionary) -> String:
-	const NAMES := {"food": "comida", "gold": "ouro", "wood": "madeira"}
-	var parts: PackedStringArray = []
-	for type in cost:
-		parts.append("%d %s" % [cost[type], NAMES.get(type, type)])
-	return ", ".join(parts)

@@ -5,7 +5,8 @@ extends Node2D
 ## vai até o recurso, trabalha até encher a mochila (ou ele acabar), leva a carga até a porta da
 ## casa, entrega (só aí o estoque sobe) e volta enquanto ainda houver o que coletar.
 
-enum State { IDLE, WALK, TO_SOURCE, WAIT_GROWTH, GATHER, UPROOT, TO_HOME, TO_SITE, BUILD }
+enum State { IDLE, WALK, TO_SOURCE, WAIT_GROWTH, GATHER, UPROOT, TO_HOME, TO_SITE, BUILD,
+		TO_BARRACKS, ENTERING }
 ## O que o jogador mandou fazer: coletar o recurso ou arrancar um toco.
 enum Goal { GATHER, UPROOT }
 
@@ -45,6 +46,8 @@ const JOBS := {
 	"gold": {"capacity": 30, "per_swing": 4, "travel": "run_pickaxe", "work": "mine", "carry": "run_gold"},
 	"food": {"capacity": 15, "per_swing": 3, "travel": "run_knife", "work": "butcher", "carry": "run_meat"},
 }
+## Segundos para o aldeão sumir pela porta do quartel.
+const ENTER_SECONDS := 0.4
 ## Quadro das animações de trabalho em que a ferramenta acerta o alvo.
 const IMPACT_FRAME := 1
 ## Machadadas (ciclos da animação) para arrancar um toco.
@@ -59,6 +62,8 @@ var _world: World
 
 var _source: Gatherable
 var _site: Building
+## Quartel para onde vai (o componente de treino dele).
+var _barracks: Node
 var _goal := Goal.GATHER
 var _uproot_swings := 0
 var _path := PackedVector2Array()
@@ -131,6 +136,13 @@ func assign_build(site: Building, path: PackedVector2Array) -> void:
 	_begin_path(State.TO_SITE, path, "run_hammer")
 
 
+## Manda o aldeão ao quartel para virar guerreiro, andando por `path` até a porta. Quem chama já
+## reservou o recruta em GameState (`start_recruit`).
+func assign_enlist(barracks: Node, path: PackedVector2Array) -> void:
+	_barracks = barracks
+	_begin_path(State.TO_BARRACKS, path, "run")
+
+
 func _physics_process(delta: float) -> void:
 	match _state:
 		State.IDLE:
@@ -140,7 +152,7 @@ func _physics_process(delta: float) -> void:
 		State.WALK:
 			if _step_towards(_target, delta, WALK_SPEED):
 				_start_idle()
-		State.TO_SOURCE, State.TO_HOME, State.TO_SITE:
+		State.TO_SOURCE, State.TO_HOME, State.TO_SITE, State.TO_BARRACKS:
 			_follow_path(delta)
 		State.BUILD:
 			_site.advance_construction(delta)
@@ -175,6 +187,22 @@ func _on_path_finished() -> void:
 			_arrive_at_site()
 		State.TO_HOME:
 			_deliver()
+		State.TO_BARRACKS:
+			_enter_barracks()
+
+
+## Some pela porta e deixa de ser aldeão; o quartel passa a treiná-lo.
+func _enter_barracks() -> void:
+	_state = State.ENTERING
+	_sprite.play("idle")
+	var fade := create_tween()
+	fade.tween_property(self, "modulate:a", 0.0, ENTER_SECONDS)
+	fade.tween_callback(func():
+		remove_from_group(PhysicsLayers.GROUP_UNITS)
+		GameState.finish_recruit()
+		_barracks.receive_recruit()
+		queue_free()
+	)
 
 
 func _arrive_at_site() -> void:
