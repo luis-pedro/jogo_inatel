@@ -58,14 +58,14 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 ## Quartel e guerreiros
 
 - **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo. Recurso que falta aparece em **vermelho**. Clicar num cartão começa a posicionar. Só a **casa** pode ser girada com R.
-- **Quartel:** 3×2 células, **50 madeira + 20 ouro**, erguido por um aldeão em 12 s. Não gera aldeões.
+- **Quartel:** 3×2 células, **50 madeira** (depois também pedra), erguido por um aldeão em 12 s. Não gera aldeões.
 - **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
 - **Guerreiro:** não coleta nem constrói. Fica de guarda perto do quartel. **Planejado:** atacar inimigos.
 
 ## Cenário
 
-Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. As **pedras da grama são obstáculos**, como as árvores: os aldeões e as ovelhas contornam e não dá para construir em cima. Elas nascem isoladas, com as 8 células vizinhas livres, para nunca fechar um caminho. O resto é só enfeite; ao marcar uma obra, os arbustos do terreno somem. Nada disso é clicável. **Planejado:** pedra como recurso coletável.
+Espuma animada na beira da ilha, 18 pedras na água, um patinho de borracha nadando abaixo da ilha, 24 arbustos e 30 pedras espalhados pela grama. As **pedras da grama são obstáculos**, como as árvores: os aldeões e as ovelhas contornam e não dá para construir em cima. Elas nascem isoladas, com as 8 células vizinhas livres, para nunca fechar um caminho. O resto é só enfeite; ao marcar uma obra, os arbustos do terreno somem. Nada disso é clicável. **Planejado para antes da beta:** pedra como recurso coletável.
 
 **Nuvens:** 10 nuvens semitransparentes (os 8 formatos do pack) atravessam o mapa devagar, por cima de tudo, sem atrapalhar cliques.
 
@@ -77,7 +77,7 @@ Assets disponíveis em `assets/Buildings/<Cor> Buildings/`:
 |---|---|---|
 | House (1–3) | +2 aldeões | 20 madeira *(provisório)* |
 | Castle | Centro do reino **[A definir]** | — |
-| Barracks (Quartel) | Transforma aldeões em Warriors (Lancer **[A definir]**) | 50 madeira + 20 ouro *(provisório)* |
+| Barracks (Quartel) | Transforma aldeões em Warriors (Lancer **[A definir]**) | 50 madeira + pedra no futuro *(provisório)* |
 | Archery | Treina Archers **[A definir]** | **[A definir]** |
 | Monastery | Treina Monks (cura) **[A definir]** | **[A definir]** |
 | Tower | Defesa **[A definir]** | **[A definir]** |
