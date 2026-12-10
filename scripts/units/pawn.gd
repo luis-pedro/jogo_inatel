@@ -19,6 +19,8 @@ const RUN_HAMMER_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run
 const BUILD_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Interact Hammer.png")
 const RUN_PICKAXE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Pickaxe.png")
 const RUN_GOLD_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Gold.png")
+## O pack não tem aldeão com pedra: é o do ouro repintado (ver `tools/make_stone_carry.gd`).
+const RUN_STONE_TEXTURE := preload("res://assets/custom/pawn_run_stone.png")
 const MINE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Interact Pickaxe.png")
 const RUN_KNIFE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Knife.png")
 const RUN_MEAT_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Meat.png")
@@ -44,8 +46,7 @@ const TARGET_ATTEMPTS := 8
 const JOBS := {
 	"wood": {"capacity": 13, "per_swing": 2, "travel": "run_axe", "work": "chop", "carry": "run_wood"},
 	"gold": {"capacity": 30, "per_swing": 4, "travel": "run_pickaxe", "work": "mine", "carry": "run_gold"},
-	# O pack não tem aldeão carregando pedra: volta com a picareta na mão.
-	"stone": {"capacity": 20, "per_swing": 3, "travel": "run_pickaxe", "work": "mine", "carry": "run_pickaxe"},
+	"stone": {"capacity": 20, "per_swing": 3, "travel": "run_pickaxe", "work": "mine", "carry": "run_stone"},
 	"food": {"capacity": 15, "per_swing": 3, "travel": "run_knife", "work": "butcher", "carry": "run_meat"},
 }
 ## Segundos para o aldeão sumir pela porta do quartel.
@@ -394,6 +395,7 @@ func _build_frames() -> SpriteFrames:
 	SpriteSheets.add_animation(frames, "build", BUILD_TEXTURE, FRAME_SIZE, 6.0)
 	SpriteSheets.add_animation(frames, "run_pickaxe", RUN_PICKAXE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_gold", RUN_GOLD_TEXTURE, FRAME_SIZE, 10.0)
+	SpriteSheets.add_animation(frames, "run_stone", RUN_STONE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "mine", MINE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_knife", RUN_KNIFE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_meat", RUN_MEAT_TEXTURE, FRAME_SIZE, 10.0)
