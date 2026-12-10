@@ -54,6 +54,8 @@ var _health := HealthScript.new()
 var _target: Node2D = null
 var _cooldown := 0.0
 var _hit_timer := 0.0
+## O jogador mandou atacar `_target`: se ele se afastar, vai atrás.
+var _ordered_attack := false
 var _dead := false
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -107,8 +109,9 @@ func take_damage(amount: int, attacker: Node2D) -> void:
 	_sprite.modulate = Color(1.0, 0.5, 0.5)
 	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.2)
 	_health.damage(amount)
-	# Quem está parado revida; quem está cumprindo uma ordem de andar segue caminho.
-	if not _dead and (_state == State.IDLE or _state == State.GUARD) and _in_range(attacker):
+	# Quem está parado (ou só fazendo ronda) revida; quem cumpre uma ordem de andar segue caminho.
+	var free := _state == State.IDLE or _state == State.GUARD or (_state == State.WALK and not _holding)
+	if not _dead and free and _in_range(attacker):
 		_start_attack(attacker)
 
 
@@ -120,6 +123,7 @@ func command_attack(target: Node2D, spot: Vector2) -> bool:
 	_post = spot
 	_holding = true
 	_target = target
+	_ordered_attack = true
 	_walk(path, MARCH_SPEED)
 	return true
 
@@ -143,6 +147,7 @@ func command_move(target: Vector2) -> Variant:
 	_post = destination
 	_holding = true
 	_target = null
+	_ordered_attack = false
 	_walk(path, MARCH_SPEED)
 	return destination
 
@@ -164,11 +169,13 @@ func _walk(path: PackedVector2Array, speed: float) -> void:
 	_path = path
 	_path_index = 0
 	_speed = speed
+	_hit_timer = 0.0
 	_state = State.WALK
 	_sprite.play("run")
 
 
 func _physics_process(delta: float) -> void:
+	_cooldown -= delta
 	match _state:
 		State.IDLE:
 			_timer -= delta
@@ -224,7 +231,7 @@ func _follow_path(delta: float) -> void:
 		if _path_index >= _path.size():
 			if _can_hit(_target):
 				_start_attack(_target)
-			else:
+			elif not _chase_ordered_target():
 				_start_idle()
 
 
@@ -240,26 +247,36 @@ func _can_hit(target: Variant) -> bool:
 func _start_attack(target: Node2D) -> void:
 	_target = target
 	_state = State.ATTACK
-	_cooldown = 0.0
 	_hit_timer = 0.0
 	_sprite.play("idle")
 
 
 func _fight(delta: float) -> void:
 	if not _can_hit(_target):
-		_target = null
-		_start_idle()
+		if not _chase_ordered_target():
+			_target = null
+			_start_idle()
 		return
 	_sprite.flip_h = _target.position.x < position.x
 	if _hit_timer > 0.0:
 		_hit_timer -= delta
 		if _hit_timer <= 0.0:
 			_target.take_damage(_attack_damage, self)
-	_cooldown -= delta
 	if _cooldown <= 0.0:
 		_cooldown = ATTACK_INTERVAL
 		_hit_timer = HIT_DELAY
 		_sprite.play("attack")
+
+
+## Ataque mandado pelo jogador: o inimigo saiu do alcance, então vai até ele de novo.
+func _chase_ordered_target() -> bool:
+	if not _ordered_attack or not is_instance_valid(_target) or _target.is_dead():
+		return false
+	var path := _world.find_path(position, _target.position)
+	if path.is_empty():
+		return false
+	_walk(path, MARCH_SPEED)
+	return true
 
 
 func _on_animation_finished() -> void:

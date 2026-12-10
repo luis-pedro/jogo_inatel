@@ -73,7 +73,7 @@ const START_CLEARING_RADIUS := 6.0
 ## Inimigo temporário, só para testar o combate (ver `enemy_warrior.gd`).
 const ENEMY_SCENE := preload("res://scenes/units/enemy_warrior.tscn")
 ## Distância (em células) da casa inicial até ele.
-const ENEMY_DISTANCE := Vector2(6.0, 9.0)  # mín., máx.
+const ENEMY_DISTANCE := Vector2(15.0, 20.0)  # mín., máx.
 ## Lugares em volta de um inimigo de onde um guerreiro consegue acertá-lo.
 const ATTACK_SPOTS: Array[Vector2] = [
 	Vector2(-64, 0), Vector2(64, 0), Vector2(-48, 40), Vector2(48, 40),
@@ -117,7 +117,7 @@ func _ready() -> void:
 	var gold_cells := _spawn_gold()
 	var flock_centers := _spawn_flocks(gold_cells)
 	_spawn_trees(gold_cells, flock_centers)
-	_spawn_test_enemy_near_house()
+	_spawn_test_enemy()
 	_add_scenery()
 	_add_clouds()
 	_selection_box.draw.connect(_draw_selection_box)
@@ -332,8 +332,8 @@ func _command_attack(enemy: Node2D) -> void:
 		_hud.show_message("Não dá para chegar até lá.")
 
 
-## Num lugar aberto, a alguma distância da casa inicial.
-func _spawn_test_enemy_near_house() -> void:
+## Num lugar aberto e longe da casa inicial.
+func _spawn_test_enemy() -> void:
 	var house := _world.get_center_cell()
 	var cells := _free_cells(func(cell: Vector2i):
 		var distance := Vector2(cell - house).length()
