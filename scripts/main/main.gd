@@ -13,6 +13,11 @@ const TOOL_CURSOR_TEXTURES := {
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+## Em grupo, cada guerreiro vai para um ponto em volta do clique: distância entre eles (px),
+## quantos "passos" procurar em cada direção e o mínimo entre dois destinos.
+const FORMATION_SPACING := Vector2(80, 60)
+const FORMATION_REACH := 3
+const FORMATION_MIN_DISTANCE := 55.0
 ## Marca o lugar para onde o guerreiro foi mandado.
 const MOVE_MARKER_TEXTURE := preload("res://assets/UI Elements/UI Elements/Cursors/Cursor_04.png")
 
@@ -73,7 +78,7 @@ var _press_pending := false
 var _press_position := Vector2.ZERO
 var _tool_cursors := {}  # tipo de recurso -> Image
 var _active_cursor := ""  # recurso sob o mouse ("" = cursor padrão)
-var _selected_soldier: Node2D = null
+var _selected_soldiers: Array[Node2D] = []
 
 @onready var _world: World = $World
 @onready var _camera: GameCamera = $Camera
@@ -119,8 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_fullscreen()
 	elif event.is_action_pressed("build_house"):  # tecla B
 		_hud.toggle_build_menu()
-	elif _selected_soldier != null and _is_deselect(event):
-		_select_soldier(null)
+	elif not _selected_soldiers.is_empty() and _is_deselect(event):
+		_clear_selection()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_left_click(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
@@ -138,6 +143,8 @@ func _update_cursor() -> void:
 		var source := _find_gatherable_at(get_global_mouse_position())
 		if _find_soldier_at(get_global_mouse_position()) != null:
 			hovered = "clickable"
+		elif not _selected_soldiers.is_empty():
+			pass  # com guerreiros selecionados, o mapa só serve para movê-los
 		elif source != null and source.can_be_targeted() and source.worker == null:
 			hovered = source.resource_type
 		elif source == null and _find_trainer_at(get_global_mouse_position()) != null:
@@ -175,28 +182,28 @@ func _handle_left_click(event: InputEventMouseButton) -> void:
 			_on_world_clicked(get_global_mouse_position())
 
 
-## Guerreiro selecionado: clicar num lugar vazio o manda para lá. Recursos e quartel continuam
-## funcionando como sempre (e soltam a seleção).
+## Clicar num guerreiro o soma à seleção (ou tira, se já estava). Enquanto houver algum
+## selecionado, as ações dos aldeões (coletar, treinar, construir) ficam desligadas e qualquer
+## outro clique no mapa move os selecionados.
 func _on_world_clicked(world_point: Vector2) -> void:
 	var soldier := _find_soldier_at(world_point)
 	if soldier != null:
 		_hud.close_menus()
-		_select_soldier(null if soldier == _selected_soldier else soldier)
+		_toggle_soldier(soldier)
+		return
+	if not _selected_soldiers.is_empty():
+		_command_soldiers(world_point)
 		return
 	var source := _find_gatherable_at(world_point)
 	if source != null and source.can_be_targeted():
-		_select_soldier(null)
 		_hud.close_menus()
 		_assign_gatherer(source)
 		return
 	var trainer := _find_trainer_at(world_point)
 	if trainer != null:
-		_select_soldier(null)
 		_hud.open_train_menu(trainer)
 		return
 	_hud.close_menus()
-	if _selected_soldier != null:
-		_command_soldier(world_point)
 
 
 ## O guerreiro sob o ponto (o mais à frente), ou `null`.
@@ -210,14 +217,21 @@ func _find_soldier_at(world_point: Vector2) -> Node2D:
 	return best
 
 
-## `null` solta a seleção.
-func _select_soldier(soldier: Node2D) -> void:
-	if _selected_soldier != null:
-		_selected_soldier.set_selected(false)
-	_selected_soldier = soldier
-	if soldier != null:
-		soldier.set_selected(true)
-	_hud.set_selection(soldier != null)
+func _toggle_soldier(soldier: Node2D) -> void:
+	var selected := not soldier in _selected_soldiers
+	if selected:
+		_selected_soldiers.append(soldier)
+	else:
+		_selected_soldiers.erase(soldier)
+	soldier.set_selected(selected)
+	_hud.set_selection(_selected_soldiers.size())
+
+
+func _clear_selection() -> void:
+	for soldier in _selected_soldiers:
+		soldier.set_selected(false)
+	_selected_soldiers.clear()
+	_hud.set_selection(0)
 
 
 func _is_deselect(event: InputEvent) -> bool:
@@ -225,12 +239,32 @@ func _is_deselect(event: InputEvent) -> bool:
 			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
 
 
-func _command_soldier(world_point: Vector2) -> void:
-	var destination: Variant = _selected_soldier.command_move(world_point)
-	if destination == null:
+## Manda cada selecionado para um ponto diferente em volta do clique, para não se empilharem.
+func _command_soldiers(world_point: Vector2) -> void:
+	var offsets := _formation_offsets()
+	var taken: Array[Vector2] = []
+	for soldier in _selected_soldiers:
+		for offset in offsets:
+			var spot := _world.nearest_free_point(world_point + offset)
+			if taken.any(func(other: Vector2): return other.distance_to(spot) < FORMATION_MIN_DISTANCE):
+				continue
+			var destination: Variant = soldier.command_move(spot)
+			if destination != null:
+				taken.append(destination)
+				_show_move_marker(destination)
+				break
+	if taken.is_empty():
 		_hud.show_message("Não dá para chegar até lá.")
-	else:
-		_show_move_marker(destination)
+
+
+## Deslocamentos em volta do ponto clicado, do mais perto para o mais longe.
+func _formation_offsets() -> Array[Vector2]:
+	var offsets: Array[Vector2] = []
+	for x in range(-FORMATION_REACH, FORMATION_REACH + 1):
+		for y in range(-FORMATION_REACH, FORMATION_REACH + 1):
+			offsets.append(Vector2(x, y) * FORMATION_SPACING)
+	offsets.sort_custom(func(a: Vector2, b: Vector2): return a.length_squared() < b.length_squared())
+	return offsets
 
 
 ## Moldura que encolhe e some no destino. Entra no mundo, abaixo das construções e unidades.

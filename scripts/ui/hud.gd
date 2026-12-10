@@ -11,14 +11,14 @@ const OptionCard := preload("res://scripts/ui/option_card.gd")
 const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const MESSAGE_SECONDS := 2.0
 
-## Dica enquanto há um guerreiro selecionado.
-const SELECTION_HINT := "Clique no mapa: mover o guerreiro   |   Clique direito / Esc: soltar"
+## Dica enquanto há guerreiros selecionados.
+const SELECTION_HINT := "Guerreiros: %d   |   Clique no mapa: mover   |   Clique em outro: somar   |   Clique direito / Esc: soltar"
 
 ## Construções que aparecem no menu, na ordem.
 @export var buildings: Array[BuildingData] = []
 
 var _is_placing := false
-var _has_selection := false
+var _selected_count := 0
 var _message_tween: Tween
 var _build_menu: PanelContainer
 var _train_menu: PanelContainer
@@ -69,6 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func toggle_build_menu() -> void:
+	if _selected_count > 0:
+		show_message("Solte os guerreiros (Esc) para construir.")
+		return
 	var open := not _build_menu.visible
 	close_menus()
 	if open:
@@ -99,21 +102,22 @@ func close_menus() -> void:
 
 func set_placing(is_placing: bool, can_rotate: bool) -> void:
 	_is_placing = is_placing
-	_hint.visible = is_placing or _has_selection
-	_hint.text = SELECTION_HINT
+	_hint.visible = is_placing or _selected_count > 0
+	_hint.text = SELECTION_HINT % _selected_count
 	if is_placing:
 		_hint.text = ("R: girar   |   " if can_rotate else "") \
 				+ "Clique esquerdo: construir   |   Clique direito / Esc: cancelar"
 		close_menus()
 
 
-## Dica de comandos enquanto há um guerreiro selecionado.
-func set_selection(has_selection: bool) -> void:
-	_has_selection = has_selection
+## Com guerreiros selecionados mostra os comandos e trava a construção (que é coisa de aldeão).
+func set_selection(count: int) -> void:
+	_selected_count = count
+	_build_button.disabled = count > 0
 	# Durante a construção a dica dela tem prioridade.
 	if not _is_placing:
-		_hint.visible = has_selection
-		_hint.text = SELECTION_HINT
+		_hint.visible = count > 0
+		_hint.text = SELECTION_HINT % count
 
 
 ## Mostra um aviso rápido na tela, que some sozinho.
