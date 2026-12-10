@@ -2,7 +2,7 @@ extends Node2D
 ## Cena principal: monta o mapa, a câmera, a construção e a interface.
 
 ## Quanto o mouse pode se mover (em px) entre apertar e soltar e ainda contar como clique.
-## Acima disso é um arrasto (da câmera).
+## Acima disso é um arrasto: da câmera (botão esquerdo) ou do retângulo de seleção (direito).
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
@@ -13,6 +13,15 @@ const TOOL_CURSOR_TEXTURES := {
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+const BOX_FILL := Color(1.0, 1.0, 1.0, 0.15)
+const BOX_BORDER := Color(1.0, 1.0, 1.0, 0.9)
+## Em grupo, cada guerreiro vai para um ponto em volta do clique: distância entre eles (px),
+## quantos "passos" procurar em cada direção e o mínimo entre dois destinos.
+const FORMATION_SPACING := Vector2(80, 60)
+const FORMATION_REACH := 3
+const FORMATION_MIN_DISTANCE := 55.0
+## Marca o lugar para onde o guerreiro foi mandado.
+const MOVE_MARKER_TEXTURE := preload("res://assets/UI Elements/UI Elements/Cursors/Cursor_04.png")
 
 ## Tipos de árvore sorteados ao criar o cenário (cada um com seu toco).
 const TREE_TYPES := [
@@ -67,10 +76,14 @@ const START_CLEARING_RADIUS := 6.0
 @export var gold_scene: PackedScene
 @export var sheep_scene: PackedScene
 
-var _press_pending := false
-var _press_position := Vector2.ZERO
+var _press_button := MOUSE_BUTTON_NONE  # botão apertado no mapa e ainda não solto
+var _press_position := Vector2.ZERO  # na tela
+var _press_world := Vector2.ZERO  # no mundo, para o retângulo não se mexer junto com a câmera
+var _dragging := false
+var _selection_box := Node2D.new()
 var _tool_cursors := {}  # tipo de recurso -> Image
 var _active_cursor := ""  # recurso sob o mouse ("" = cursor padrão)
+var _selected_soldiers: Array[Node2D] = []
 
 @onready var _world: World = $World
 @onready var _camera: GameCamera = $Camera
@@ -96,6 +109,8 @@ func _ready() -> void:
 	_spawn_trees(gold_cells, flock_centers)
 	_add_scenery()
 	_add_clouds()
+	_selection_box.draw.connect(_draw_selection_box)
+	add_child(_selection_box)  # por último: fica acima de tudo no mundo
 	_camera.position = _world.cell_to_world(_world.get_center_cell())
 	_camera.reset_smoothing()
 
@@ -104,11 +119,29 @@ func _ready() -> void:
 	_build_manager.placement_failed.connect(_hud.show_message)
 	_build_manager.placing_changed.connect(
 			func(is_placing: bool): _hud.set_placing(is_placing, _build_manager.can_rotate()))
-	_build_manager.placing_changed.connect(func(is_placing: bool): _camera.left_drag_enabled = not is_placing)
+	# Durante a construção o botão esquerdo posiciona o prédio, então não arrasta a câmera.
+	# E um clique ou retângulo que estivesse no meio é abandonado.
+	_build_manager.placing_changed.connect(func(is_placing: bool):
+		_camera.left_drag_enabled = not is_placing
+		_cancel_press())
 
 
 func _process(_delta: float) -> void:
 	_update_cursor()
+	if _dragging and _press_button == MOUSE_BUTTON_RIGHT:
+		_selection_box.queue_redraw()  # a câmera pode andar durante o arrasto
+
+
+## O fim e o movimento do arrasto são vistos aqui, antes da interface: assim soltar o botão em
+## cima de um menu ou do botão Construir não deixa o retângulo preso na tela.
+func _input(event: InputEvent) -> void:
+	if _press_button == MOUSE_BUTTON_NONE:
+		return
+	if event is InputEventMouseMotion:
+		if event.position.distance_to(_press_position) > CLICK_DRAG_THRESHOLD:
+			_dragging = true
+	elif event is InputEventMouseButton and event.button_index == _press_button and not event.pressed:
+		_finish_press(_screen_to_world(event.position))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,8 +149,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_fullscreen()
 	elif event.is_action_pressed("build_house"):  # tecla B
 		_hud.toggle_build_menu()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_handle_left_click(event)
+	elif event.is_action_pressed("cancel_build") and not _selected_soldiers.is_empty():  # Esc
+		_clear_selection()
+	elif event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		_start_press(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
 		# Atalho de teste para ganhar recursos sem coletar.
 		for type in GameState.resources:
@@ -131,15 +167,19 @@ func _update_cursor() -> void:
 	# Não muda o cursor durante a construção nem quando o mouse está sobre a interface.
 	if not _build_manager.is_placing() and get_viewport().gui_get_hovered_control() == null:
 		var source := _find_gatherable_at(get_global_mouse_position())
-		if source != null and source.can_be_targeted() and source.worker == null:
+		if _find_soldier_at(get_global_mouse_position()) != null:
+			hovered = "clickable"
+		elif not _selected_soldiers.is_empty():
+			pass  # com guerreiros selecionados, o mapa só serve para movê-los
+		elif source != null and source.can_be_targeted() and source.worker == null:
 			hovered = source.resource_type
 		elif source == null and _find_trainer_at(get_global_mouse_position()) != null:
-			hovered = "building"
+			hovered = "clickable"
 	if hovered == _active_cursor:
 		return
 	_active_cursor = hovered
-	# Mãozinha sobre um prédio que dá para abrir (quartel).
-	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "building" else Input.CURSOR_ARROW)
+	# Mãozinha sobre um guerreiro (selecionar) ou um prédio que dá para abrir (quartel).
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "clickable" else Input.CURSOR_ARROW)
 	# Imagem nula volta ao cursor padrão do sistema. O ponto ativo fica no centro da ferramenta.
 	Input.set_custom_mouse_cursor(
 		_tool_cursors.get(hovered),
@@ -155,20 +195,69 @@ func _toggle_fullscreen() -> void:
 	)
 
 
-## Distingue clique de arrasto: o botão esquerdo também move a câmera, então só conta como
-## clique se soltar perto de onde apertou. O BuildManager "consome" os cliques de construção,
-## então o press deles nunca chega aqui.
-func _handle_left_click(event: InputEventMouseButton) -> void:
-	if event.pressed:
-		_press_pending = true
-		_press_position = event.position
-	elif _press_pending:
-		_press_pending = false
-		if event.position.distance_to(_press_position) <= CLICK_DRAG_THRESHOLD:
-			_on_world_clicked(get_global_mouse_position())
+## Cada botão faz duas coisas, e só ao soltar dá para saber qual foi:
+## esquerdo = clique (selecionar, mover, coletar) ou arrasto da câmera (ver `game_camera.gd`);
+## direito = clique (soltar a seleção) ou retângulo de seleção.
+## O BuildManager "consome" os cliques de construção, então eles não chegam aqui.
+func _start_press(event: InputEventMouseButton) -> void:
+	_cancel_press()
+	_press_button = event.button_index
+	_press_position = event.position
+	_press_world = _screen_to_world(event.position)
 
 
+func _finish_press(world_point: Vector2) -> void:
+	var button := _press_button
+	var was_dragging := _dragging
+	_cancel_press()
+	if button == MOUSE_BUTTON_RIGHT:
+		if was_dragging:
+			_select_in_rect(Rect2(_press_world, world_point - _press_world).abs())
+		else:
+			_clear_selection()
+	elif not was_dragging:
+		_on_world_clicked(world_point)
+
+
+func _cancel_press() -> void:
+	_press_button = MOUSE_BUTTON_NONE
+	_dragging = false
+	_selection_box.queue_redraw()
+
+
+func _screen_to_world(point: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * point
+
+
+func _draw_selection_box() -> void:
+	if not _dragging or _press_button != MOUSE_BUTTON_RIGHT:
+		return
+	var rect := Rect2(_press_world, get_global_mouse_position() - _press_world).abs()
+	_selection_box.draw_rect(rect, BOX_FILL)
+	_selection_box.draw_rect(rect, BOX_BORDER, false, 2.0)
+
+
+## Soma à seleção todo guerreiro que o retângulo toca. Um retângulo vazio não muda nada.
+func _select_in_rect(rect: Rect2) -> void:
+	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_SOLDIERS):
+		var soldier := node as Node2D
+		if not soldier in _selected_soldiers and rect.intersects(soldier.get_click_rect()):
+			_hud.close_menus()
+			_toggle_soldier(soldier)
+
+
+## Clicar num guerreiro o soma à seleção (ou tira, se já estava). Enquanto houver algum
+## selecionado, as ações dos aldeões (coletar, treinar, construir) ficam desligadas e qualquer
+## outro clique no mapa move os selecionados.
 func _on_world_clicked(world_point: Vector2) -> void:
+	var soldier := _find_soldier_at(world_point)
+	if soldier != null:
+		_hud.close_menus()
+		_toggle_soldier(soldier)
+		return
+	if not _selected_soldiers.is_empty():
+		_command_soldiers(world_point)
+		return
 	var source := _find_gatherable_at(world_point)
 	if source != null and source.can_be_targeted():
 		_hud.close_menus()
@@ -177,8 +266,77 @@ func _on_world_clicked(world_point: Vector2) -> void:
 	var trainer := _find_trainer_at(world_point)
 	if trainer != null:
 		_hud.open_train_menu(trainer)
+		return
+	_hud.close_menus()
+
+
+## O guerreiro sob o ponto (o mais à frente), ou `null`.
+func _find_soldier_at(world_point: Vector2) -> Node2D:
+	var best: Node2D = null
+	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_SOLDIERS):
+		var soldier := node as Node2D
+		if soldier.get_click_rect().has_point(world_point) \
+				and (best == null or soldier.position.y > best.position.y):
+			best = soldier
+	return best
+
+
+func _toggle_soldier(soldier: Node2D) -> void:
+	var selected := not soldier in _selected_soldiers
+	if selected:
+		_selected_soldiers.append(soldier)
 	else:
-		_hud.close_menus()
+		_selected_soldiers.erase(soldier)
+	soldier.set_selected(selected)
+	_hud.set_selection(_selected_soldiers.size())
+
+
+func _clear_selection() -> void:
+	for soldier in _selected_soldiers:
+		soldier.set_selected(false)
+	_selected_soldiers.clear()
+	_hud.set_selection(0)
+
+
+## Manda cada selecionado para um ponto diferente em volta do clique, para não se empilharem.
+func _command_soldiers(world_point: Vector2) -> void:
+	var offsets := _formation_offsets()
+	var taken: Array[Vector2] = []
+	for soldier in _selected_soldiers:
+		for offset in offsets:
+			var spot := _world.nearest_free_point(world_point + offset)
+			if taken.any(func(other: Vector2): return other.distance_to(spot) < FORMATION_MIN_DISTANCE):
+				continue
+			var destination: Variant = soldier.command_move(spot)
+			if destination != null:
+				taken.append(destination)
+				_show_move_marker(destination)
+				break
+	if taken.is_empty():
+		_hud.show_message("Não dá para chegar até lá.")
+
+
+## Deslocamentos em volta do ponto clicado, do mais perto para o mais longe.
+func _formation_offsets() -> Array[Vector2]:
+	var offsets: Array[Vector2] = []
+	for x in range(-FORMATION_REACH, FORMATION_REACH + 1):
+		for y in range(-FORMATION_REACH, FORMATION_REACH + 1):
+			offsets.append(Vector2(x, y) * FORMATION_SPACING)
+	offsets.sort_custom(func(a: Vector2, b: Vector2): return a.length_squared() < b.length_squared())
+	return offsets
+
+
+## Moldura que encolhe e some no destino. Entra no mundo, abaixo das construções e unidades.
+func _show_move_marker(point: Vector2) -> void:
+	var marker := Sprite2D.new()
+	marker.texture = MOVE_MARKER_TEXTURE
+	marker.position = point
+	marker.scale = Vector2(0.6, 0.6)
+	_world.add_child(marker)
+	var tween := marker.create_tween()
+	tween.tween_property(marker, "scale", Vector2(0.3, 0.3), 0.4)
+	tween.tween_property(marker, "modulate:a", 0.0, 0.2)
+	tween.tween_callback(marker.queue_free)
 
 
 ## O quartel pronto sob o ponto (o mais à frente), ou `null`.

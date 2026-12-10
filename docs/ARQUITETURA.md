@@ -29,7 +29,7 @@ Scripts ligados a uma única cena podem ficar na mesma pasta da cena (`house.tsc
 | Cenário | `scripts/world/scenery.gd` | Criado por código, depois dos recursos. As pedras da grama chamam `World.block_cell` (só onde as 8 vizinhas estão livres). Água (espuma, pedras, patinho) fica num nó antes do `Ground`; arbustos e pedras da grama vão para `Entities`. `BuildManager.cells_claimed` remove os arbustos que estiverem sob uma construção. |
 | Nuvens | `scripts/world/clouds.gd` | Sprites que andam em `_process` e voltam ao começo ao passar da borda. Quantidade, opacidade e velocidade nas constantes. |
 | Treino de tropas | `scripts/buildings/trainer.gd`, `scripts/units/unit_data.gd`, `data/units/*.tres` | Componente (nó filho `Trainer`) adicionado ao prédio cujo `BuildingData.trains` não é vazio. Chama um `Pawn` (`assign_enlist`), que some pela porta; ao fim do treino emite `trained` e `main.gd` cria a tropa. Contagem em `GameState.start_recruit`/`finish_recruit`. |
-| Guerreiro | `scripts/units/warrior.gd` | Estados IDLE, GUARD e PATROL em volta da porta do quartel. Grupos `units` e `soldiers`. |
+| Guerreiro | `scripts/units/warrior.gd` | Estados IDLE, GUARD e WALK. Ronda a porta do quartel até receber uma ordem (`command_move`); depois fica no destino. A seleção (vários) e a formação do grupo são controladas por `main.gd`. Grupos `units` e `soldiers`. |
 | Construção | `scripts/buildings/build_manager.gd`, `building.gd`, `building_data.gd` | Fantasma na grade, validação, custo e criação. Cada tipo de prédio é um `BuildingData` em `data/buildings/*.tres` (inclui `build_time`). |
 | Aldeões | `scripts/units/pawn.gd` | Máquina de estados IDLE ⇄ WALK (passeio), TO_SOURCE → GATHER → TO_HOME (coletar), UPROOT (arrancar toco) e TO_SITE → BUILD (obra). A tabela `JOBS` define, por recurso, mochila, quanto tira por golpe e animações. |
 | Coletáveis (base) | `scripts/resources/gatherable.gd` | `Gatherable` (`Area2D` na camada `collectibles`): célula, `worker`, `resource_type`, `can_harvest()`/`harvest()`, `blocks_movement()`, `react_to_hit()` (efeito no quadro do impacto), posição de trabalho (`get_work_position`) e remoção do mapa (sinal `removed`). Um recurso novo herda dela e ganha uma linha em `Pawn.JOBS`. |
@@ -92,7 +92,7 @@ Tela cheia por padrão (`window/size/mode = Fullscreen`), **F11** alterna para j
 
 **Entrega de recursos:** o aldeão guarda `_carried` (e `_carried_type`) e só chama `GameState.add_resource` ao chegar na porta da casa. Se não houver caminho até a porta, entrega onde está (a carga nunca se perde nem o aldeão fica preso na tarefa).
 
-**Clique vs. arrasto:** o botão esquerdo também move a câmera, então `main.gd` só trata como clique se o mouse soltar a até 8 px de onde apertou. O `BuildManager` marca seus cliques como tratados (`set_input_as_handled`) para não virarem seleção.
+**Clique vs. arrasto:** o botão esquerdo também move a câmera e o direito também desenha o retângulo de seleção, então `main.gd` só trata como clique se o mouse não se afastar mais de 8 px de onde apertou. O `BuildManager` marca seus cliques como tratados (`set_input_as_handled`) para não virarem seleção.
 
 Exemplo de uso:
 
