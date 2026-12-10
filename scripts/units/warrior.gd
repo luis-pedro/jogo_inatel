@@ -1,13 +1,21 @@
 extends Node2D
 ## Guerreiro: um aldeão que passou pelo quartel. Não coleta nem constrói: é o jogador que o
 ## posiciona (clica nele e depois no mapa). Enquanto não recebe ordem, faz uma ronda curta perto do
-## quartel; depois de uma ordem, fica onde foi mandado. O ataque entra junto com os inimigos.
+## quartel; depois de uma ordem, fica onde foi mandado. Ataca o inimigo que o jogador indicar e revida
+## quem bater nele enquanto está parado.
 
-enum State { IDLE, GUARD, WALK }
+signal died(unit: Node2D)
 
-const IDLE_TEXTURE := preload("res://assets/Units/Blue Units/Warrior/Warrior_Idle.png")
-const RUN_TEXTURE := preload("res://assets/Units/Blue Units/Warrior/Warrior_Run.png")
-const GUARD_TEXTURE := preload("res://assets/Units/Blue Units/Warrior/Warrior_Guard.png")
+enum State { IDLE, GUARD, WALK, ATTACK }
+
+const HealthScript := preload("res://scripts/core/health.gd")
+const SPRITE_PATH := "res://assets/Units/%s/Warrior/Warrior_%s.png"
+const MAX_HEALTH := 100
+const DAMAGE := 12
+## Distância máxima (px, entre os pés) para um golpe alcançar.
+const ATTACK_RANGE := 90.0
+const ATTACK_INTERVAL := 1.0  # segundos entre golpes
+const HIT_DELAY := 0.25  # do começo da animação até a espada acertar
 const FRAME_SIZE := Vector2i(192, 192)
 ## Altura (px, a partir do topo do frame) onde ficam os pés.
 const FEET_Y := 132
@@ -39,6 +47,14 @@ var _path_index := 0
 var _holding := false
 var _speed := PATROL_SPEED
 var _selected := false
+## Cor do sprite e força do golpe (o inimigo troca no `_init`).
+var _color_folder := "Blue Units"
+var _attack_damage := DAMAGE
+var _health := HealthScript.new()
+var _target: Node2D = null
+var _cooldown := 0.0
+var _hit_timer := 0.0
+var _dead := false
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -50,17 +66,62 @@ func setup(post: Vector2, world: World) -> void:
 
 
 func _ready() -> void:
-	add_to_group(PhysicsLayers.GROUP_UNITS)
-	add_to_group(PhysicsLayers.GROUP_SOLDIERS)
+	_join_groups()
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
-	SpriteSheets.add_animation(frames, "idle", IDLE_TEXTURE, FRAME_SIZE, 8.0)
-	SpriteSheets.add_animation(frames, "run", RUN_TEXTURE, FRAME_SIZE, 10.0)
-	SpriteSheets.add_animation(frames, "guard", GUARD_TEXTURE, FRAME_SIZE, 8.0, false)
+	for anim in [["idle", "Idle", 8.0, true], ["run", "Run", 10.0, true],
+			["guard", "Guard", 8.0, false], ["attack", "Attack1", 8.0, false]]:
+		SpriteSheets.add_animation(frames, anim[0], load(SPRITE_PATH % [_color_folder, anim[1]]),
+				FRAME_SIZE, anim[2], anim[3])
 	_sprite.sprite_frames = frames
 	# Origem do nó nos pés, para o y_sort ordenar corretamente.
 	_sprite.offset = Vector2(0, FRAME_SIZE.y / 2.0 - FEET_Y)
+	_sprite.animation_finished.connect(_on_animation_finished)
+	_create_health()
+	_health.died.connect(_die)
+	add_child(_health)
+	_enter()
+
+
+func _join_groups() -> void:
+	add_to_group(PhysicsLayers.GROUP_UNITS)
+	add_to_group(PhysicsLayers.GROUP_SOLDIERS)
+
+
+func _create_health() -> void:
+	_health.setup(MAX_HEALTH, HealthScript.ALLY_COLOR)
+
+
+## O que faz ao aparecer.
+func _enter() -> void:
 	_walk_out()
+
+
+func is_dead() -> bool:
+	return _dead
+
+
+func take_damage(amount: int, attacker: Node2D) -> void:
+	if _dead:
+		return
+	_sprite.modulate = Color(1.0, 0.5, 0.5)
+	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.2)
+	_health.damage(amount)
+	# Quem está parado revida; quem está cumprindo uma ordem de andar segue caminho.
+	if not _dead and (_state == State.IDLE or _state == State.GUARD) and _in_range(attacker):
+		_start_attack(attacker)
+
+
+## Ordem do jogador: ir até `spot`, ao lado do inimigo, e atacar. Devolve se deu para chegar.
+func command_attack(target: Node2D, spot: Vector2) -> bool:
+	var path := _world.find_path(position, spot)
+	if path.is_empty():
+		return false
+	_post = spot
+	_holding = true
+	_target = target
+	_walk(path, MARCH_SPEED)
+	return true
 
 
 func get_click_rect() -> Rect2:
@@ -81,6 +142,7 @@ func command_move(target: Vector2) -> Variant:
 		return null
 	_post = destination
 	_holding = true
+	_target = null
 	_walk(path, MARCH_SPEED)
 	return destination
 
@@ -121,6 +183,8 @@ func _physics_process(delta: float) -> void:
 				_start_idle()
 		State.WALK:
 			_follow_path(delta)
+		State.ATTACK:
+			_fight(delta)
 
 
 func _start_idle() -> void:
@@ -158,4 +222,59 @@ func _follow_path(delta: float) -> void:
 	if position == waypoint:
 		_path_index += 1
 		if _path_index >= _path.size():
-			_start_idle()
+			if _can_hit(_target):
+				_start_attack(_target)
+			else:
+				_start_idle()
+
+
+func _in_range(other: Node2D) -> bool:
+	return position.distance_to(other.position) <= ATTACK_RANGE
+
+
+## O alvo ainda existe, está vivo e ao alcance.
+func _can_hit(target: Variant) -> bool:
+	return is_instance_valid(target) and not target.is_dead() and _in_range(target)
+
+
+func _start_attack(target: Node2D) -> void:
+	_target = target
+	_state = State.ATTACK
+	_cooldown = 0.0
+	_hit_timer = 0.0
+	_sprite.play("idle")
+
+
+func _fight(delta: float) -> void:
+	if not _can_hit(_target):
+		_target = null
+		_start_idle()
+		return
+	_sprite.flip_h = _target.position.x < position.x
+	if _hit_timer > 0.0:
+		_hit_timer -= delta
+		if _hit_timer <= 0.0:
+			_target.take_damage(_attack_damage, self)
+	_cooldown -= delta
+	if _cooldown <= 0.0:
+		_cooldown = ATTACK_INTERVAL
+		_hit_timer = HIT_DELAY
+		_sprite.play("attack")
+
+
+func _on_animation_finished() -> void:
+	if _sprite.animation == &"attack":
+		_sprite.play("idle")
+
+
+## Sai dos grupos na hora (ninguém mais o alcança nem seleciona) e some aos poucos.
+func _die() -> void:
+	_dead = true
+	for group in get_groups():
+		remove_from_group(group)
+	set_selected(false)
+	set_physics_process(false)
+	died.emit(self)
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(queue_free)

@@ -62,7 +62,14 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 - **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
 - **Guerreiro:** não coleta nem constrói. Recém-treinado, faz ronda perto do quartel.
-- **Comandar:** clicar num guerreiro o seleciona (moldura nos cantos) e clicar em outros os soma à seleção, ou arrastar com o botão direito um retângulo em volta de vários (**Planejado:** um ícone na tela indicando isso); clicar num lugar do mapa faz os selecionados caminharem até lá, lado a lado, e ficarem. Obstáculos são contornados; clicar em cima de um leva ao espaço livre ao lado. Clicar num selecionado o tira da seleção; clique direito ou Esc soltam todos. Com guerreiros selecionados, as ações dos aldeões (coletar, treinar, construir) ficam desligadas. **Planejado:** atacar inimigos.
+- **Comandar:** clicar num guerreiro o seleciona (moldura nos cantos) e clicar em outros os soma à seleção, ou arrastar com o botão direito um retângulo em volta de vários (**Planejado:** um ícone na tela indicando isso); clicar num lugar do mapa faz os selecionados caminharem até lá, lado a lado, e ficarem. Obstáculos são contornados; clicar em cima de um leva ao espaço livre ao lado. Clicar num selecionado o tira da seleção; clique direito ou Esc soltam todos. Com guerreiros selecionados, as ações dos aldeões (coletar, treinar, construir) ficam desligadas.
+
+## Combate
+
+- **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Mandar para outro lugar encerra o ataque.
+- **Revide:** quem está parado e apanha devolve o golpe, se o agressor estiver ao alcance.
+- **Vida:** guerreiro 100, golpe 12 por segundo. A barra aparece depois do primeiro dano. Quem zera some.
+- **Inimigo de teste (temporário):** um guerreiro vermelho (150 de vida, golpe 8) parado a alguns passos da casa inicial. Não ataca primeiro nem persegue. Em build de debug, **F2** cria outro onde está o mouse.
 
 ## Cenário
 

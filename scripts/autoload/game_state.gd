@@ -52,6 +52,11 @@ func add_house() -> void:
 	villagers_changed.emit()
 
 
+func remove_soldier() -> void:
+	soldiers = maxi(soldiers - 1, 0)
+	soldiers_changed.emit()
+
+
 func add_soldier() -> void:
 	soldiers += 1
 	soldiers_changed.emit()
