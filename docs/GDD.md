@@ -67,6 +67,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 ## Combate
 
 - **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Sobre um inimigo o cursor vira uma **espada**. Se o inimigo se afastar, o guerreiro vai atrás. Mandar para outro lugar encerra o ataque.
+- **Alcance do guerreiro:** sem ordem para cumprir, vai sozinho atrás do inimigo que entrar a cerca de 3 células do posto dele (o lugar para onde foi mandado ou a porta do quartel) e depois volta. Enquanto está indo para onde você mandou, não se distrai.
 - **Revide:** quem está parado e apanha devolve o golpe, se o agressor estiver ao alcance.
 - **Vida:** guerreiro 100, golpe 12 por segundo. A barra aparece depois do primeiro dano. Quem zera some.
 - **Inimigo de teste (temporário):** um guerreiro vermelho (120 de vida, golpe 8) que guarda um posto longe da vila. Ataca o guerreiro que entrar no território dele (5 células em volta do posto), persegue quem recuar enquanto estiver no território (um pouco mais devagar que o guerreiro) e depois volta. Ignora os aldeões. Em build de debug, **F2** cria outro onde está o mouse.

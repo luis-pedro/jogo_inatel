@@ -1,8 +1,8 @@
 extends Node2D
 ## Guerreiro: um aldeão que passou pelo quartel. Não coleta nem constrói: é o jogador que o
 ## posiciona (clica nele e depois no mapa). Enquanto não recebe ordem, faz uma ronda curta perto do
-## quartel; depois de uma ordem, fica onde foi mandado. Ataca o inimigo que o jogador indicar e revida
-## quem bater nele enquanto está parado.
+## quartel; depois de uma ordem, fica onde foi mandado. Ataca o inimigo que o jogador indicar e,
+## quando está sem ordem para cumprir, também o que entrar no alcance do posto (ver `_decide`).
 
 signal died(unit: Node2D)
 
@@ -16,6 +16,9 @@ const DAMAGE := 12
 const ATTACK_RANGE := 90.0
 const ATTACK_INTERVAL := 1.0  # segundos entre golpes
 const HIT_DELAY := 0.25  # do começo da animação até a espada acertar
+## Raio (px) em volta do posto em que o guerreiro vai sozinho atrás de um inimigo.
+const SIGHT_RANGE := 200.0
+const REPATH_INTERVAL := 0.3  # segundos entre recalcular o caminho até quem se move
 const FRAME_SIZE := Vector2i(192, 192)
 ## Altura (px, a partir do topo do frame) onde ficam os pés.
 const FEET_Y := 132
@@ -56,6 +59,14 @@ var _cooldown := 0.0
 var _hit_timer := 0.0
 ## O jogador mandou atacar `_target`: se ele se afastar, vai atrás.
 var _ordered_attack := false
+## A caminho de onde o jogador mandou: não se distrai com inimigos até chegar.
+var _marching := false
+## Quem ele ataca por conta própria, de que distância e quão rápido vai atrás.
+var _foes_group := PhysicsLayers.GROUP_ENEMIES
+var _sight_range := SIGHT_RANGE
+var _chase_speed := MARCH_SPEED
+var _chasing := false
+var _repath := 0.0
 var _dead := false
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -124,6 +135,8 @@ func command_attack(target: Node2D, spot: Vector2) -> bool:
 	_holding = true
 	_target = target
 	_ordered_attack = true
+	_marching = true
+	_chasing = false
 	_walk(path, MARCH_SPEED)
 	return true
 
@@ -148,6 +161,8 @@ func command_move(target: Vector2) -> Variant:
 	_holding = true
 	_target = null
 	_ordered_attack = false
+	_marching = true
+	_chasing = false
 	_walk(path, MARCH_SPEED)
 	return destination
 
@@ -176,6 +191,8 @@ func _walk(path: PackedVector2Array, speed: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
+	_repath -= delta
+	_decide()
 	match _state:
 		State.IDLE:
 			_timer -= delta
@@ -229,10 +246,59 @@ func _follow_path(delta: float) -> void:
 	if position == waypoint:
 		_path_index += 1
 		if _path_index >= _path.size():
+			_marching = false
 			if _can_hit(_target):
 				_start_attack(_target)
 			elif not _chase_ordered_target():
 				_start_idle()
+
+
+## Sem ordem para cumprir, escolhe entre atacar, perseguir e voltar para o posto.
+func _decide() -> void:
+	if _marching:
+		return
+	if _ordered_attack:
+		if is_instance_valid(_target) and not _target.is_dead():
+			return  # o ataque mandado pelo jogador cuida de si (ver `_chase_ordered_target`)
+		_ordered_attack = false
+	if not _is_threat(_target):
+		_target = _find_threat()
+	if _target == null:
+		if _chasing:
+			_chasing = false
+			_go_to(_post, PATROL_SPEED)
+	elif _in_range(_target):
+		if _state != State.ATTACK:
+			_chasing = true
+			_start_attack(_target)
+	elif _state != State.WALK or not _chasing or _repath <= 0.0:
+		_chasing = true
+		_repath = REPATH_INTERVAL
+		_go_to(_target.position, _chase_speed)
+
+
+func _go_to(point: Vector2, speed: float) -> void:
+	var path := _world.find_path(position, point)
+	if path.is_empty():
+		_start_idle()
+	else:
+		_walk(path, speed)
+
+
+## Vivo e dentro do alcance do posto (ou encostado, batendo).
+func _is_threat(other: Variant) -> bool:
+	return is_instance_valid(other) and not other.is_dead() \
+			and (_post.distance_to(other.position) <= _sight_range or _in_range(other))
+
+
+## O adversário mais próximo dentro do alcance, ou `null`.
+func _find_threat() -> Node2D:
+	var best: Node2D = null
+	for node in get_tree().get_nodes_in_group(_foes_group):
+		if _is_threat(node) and (best == null
+				or position.distance_squared_to(node.position) < position.distance_squared_to(best.position)):
+			best = node
+	return best
 
 
 func _in_range(other: Node2D) -> bool:
