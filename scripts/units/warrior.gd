@@ -18,10 +18,10 @@ const ATTACK_INTERVAL := 1.0  # segundos entre golpes
 const HIT_DELAY := 0.25  # do começo da animação até a espada acertar
 ## Raio (px) em volta do posto em que o guerreiro vai sozinho atrás de um inimigo.
 const SIGHT_RANGE := 200.0
-## Recuperação: depois deste tempo sem lutar nem apanhar, volta a ganhar vida, devagar (o healer
-## vai ser o jeito rápido).
+## Recuperação: depois deste tempo parado, sem lutar nem apanhar, volta a ganhar vida, bem devagar
+## (o healer vai ser o jeito rápido). Uma ordem do jogador interrompe.
 const REGEN_DELAY := 6.0  # segundos
-const REGEN_PER_SECOND := 2.0
+const REGEN_PER_SECOND := 1.0
 ## Cruzes subindo (o brilho do Monk sem o círculo, ver `tools/make_heal_effect.gd`), repetidas
 ## enquanto a vida está voltando.
 const HEAL_TEXTURE := preload("res://assets/custom/heal_effect_no_ring.png")
@@ -151,6 +151,7 @@ func command_attack(target: Node2D, spot: Vector2) -> bool:
 	var path := _world.find_path(position, spot)
 	if path.is_empty():
 		return false
+	_interrupt_regen()
 	_post = spot
 	_holding = true
 	_target = target
@@ -177,6 +178,7 @@ func command_move(target: Vector2) -> Variant:
 	var path := _world.find_path(position, destination)
 	if path.is_empty():
 		return null
+	_interrupt_regen()
 	_post = destination
 	_holding = true
 	_target = null
@@ -233,7 +235,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _regenerate(delta: float) -> void:
-	if _state == State.ATTACK or _chasing:
+	if _state == State.ATTACK or _chasing or _marching:
 		_calm_time = 0.0
 		return
 	_calm_time += delta
@@ -249,6 +251,12 @@ func _regenerate(delta: float) -> void:
 	var points := int(_regen_pool)
 	_regen_pool -= points
 	_health.heal(points)
+
+
+## Para a cura na hora: a contagem recomeça quando ele chegar.
+func _interrupt_regen() -> void:
+	_calm_time = 0.0
+	_heal_effect.hide()
 
 
 ## Também serve para o healer, quando ele existir.
