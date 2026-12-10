@@ -6,11 +6,12 @@ extends Node2D
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
-## e faca na ovelha.
+## e faca na ovelha. Sobre um inimigo, a espada.
 const TOOL_CURSOR_TEXTURES := {
 	"wood": preload("res://assets/Terrain/Resources/Tools/Tool_02.png"),
 	"gold": preload("res://assets/Terrain/Resources/Tools/Tool_04.png"),
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
+	"attack": preload("res://assets/UI Elements/UI Elements/Icons/Icon_05.png"),
 }
 const TOOL_CURSOR_SIZE := 80
 const BOX_FILL := Color(1.0, 1.0, 1.0, 0.15)
@@ -181,9 +182,10 @@ func _update_cursor() -> void:
 	# Não muda o cursor durante a construção nem quando o mouse está sobre a interface.
 	if not _build_manager.is_placing() and get_viewport().gui_get_hovered_control() == null:
 		var source := _find_gatherable_at(get_global_mouse_position())
-		if _find_soldier_at(get_global_mouse_position()) != null \
-				or _find_enemy_at(get_global_mouse_position()) != null:
+		if _find_soldier_at(get_global_mouse_position()) != null:
 			hovered = "clickable"
+		elif _find_enemy_at(get_global_mouse_position()) != null:
+			hovered = "attack"
 		elif not _selected_soldiers.is_empty():
 			pass  # com guerreiros selecionados, o mapa só serve para movê-los
 		elif source != null and source.can_be_targeted() and source.worker == null:
