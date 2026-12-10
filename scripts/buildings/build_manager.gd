@@ -42,9 +42,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_variant = (_variant + 1) % _current.textures.size()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			if try_place(_current, _cell_under_mouse(_current)) \
-					and not GameState.can_afford(_current.cost):
-				# Sem recursos para outra, sai do modo de construção.
+			# Cada escolha no menu constrói uma vez só. Se o lugar for recusado, continua
+			# posicionando para o jogador tentar em outro.
+			if try_place(_current, _cell_under_mouse(_current)):
 				stop_placing()
 			# Marca como tratado para o clique não virar outra ação (ex.: selecionar uma árvore).
 			get_viewport().set_input_as_handled()
