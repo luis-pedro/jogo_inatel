@@ -19,6 +19,8 @@ const RUN_HAMMER_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run
 const BUILD_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Interact Hammer.png")
 const RUN_PICKAXE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Pickaxe.png")
 const RUN_GOLD_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Gold.png")
+## O pack não tem aldeão com pedra: é o do ouro repintado (ver `tools/make_stone_carry.gd`).
+const RUN_STONE_TEXTURE := preload("res://assets/custom/pawn_run_stone.png")
 const MINE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Interact Pickaxe.png")
 const RUN_KNIFE_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Knife.png")
 const RUN_MEAT_TEXTURE := preload("res://assets/Units/Blue Units/Pawn/Pawn_Run Meat.png")
@@ -38,12 +40,13 @@ const TARGET_ATTEMPTS := 8
 ## - capacity: quanto cabe na mochila antes de levar para casa. Madeira 13: árvore grande
 ##   (14 a 25) dá 2 viagens e pequena (5 a 12) dá 1. Ouro 30: minério pequeno (20 a 30) dá 1
 ##   viagem, médio (40 a 60) dá 2 e grande (70 a 90) dá 3. Comida 15: uma ovelha (12 a 30)
-##   dá 1 ou 2 viagens.
+##   dá 1 ou 2 viagens. Pedra 20: uma pedra (10 a 30) dá 1 ou 2.
 ## - per_swing: quanto tira a cada golpe (um ciclo da animação de trabalho).
 ## - travel / work / carry: animações de ida, trabalho e volta carregado.
 const JOBS := {
 	"wood": {"capacity": 13, "per_swing": 2, "travel": "run_axe", "work": "chop", "carry": "run_wood"},
 	"gold": {"capacity": 30, "per_swing": 4, "travel": "run_pickaxe", "work": "mine", "carry": "run_gold"},
+	"stone": {"capacity": 20, "per_swing": 3, "travel": "run_pickaxe", "work": "mine", "carry": "run_stone"},
 	"food": {"capacity": 15, "per_swing": 3, "travel": "run_knife", "work": "butcher", "carry": "run_meat"},
 }
 ## Segundos para o aldeão sumir pela porta do quartel.
@@ -392,6 +395,7 @@ func _build_frames() -> SpriteFrames:
 	SpriteSheets.add_animation(frames, "build", BUILD_TEXTURE, FRAME_SIZE, 6.0)
 	SpriteSheets.add_animation(frames, "run_pickaxe", RUN_PICKAXE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_gold", RUN_GOLD_TEXTURE, FRAME_SIZE, 10.0)
+	SpriteSheets.add_animation(frames, "run_stone", RUN_STONE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "mine", MINE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_knife", RUN_KNIFE_TEXTURE, FRAME_SIZE, 10.0)
 	SpriteSheets.add_animation(frames, "run_meat", RUN_MEAT_TEXTURE, FRAME_SIZE, 10.0)

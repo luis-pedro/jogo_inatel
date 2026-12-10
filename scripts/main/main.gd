@@ -6,11 +6,12 @@ extends Node2D
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
-## e faca na ovelha. Sobre um inimigo, a espada.
+## (também na pedra) e faca na ovelha. Sobre um inimigo, a espada.
 const TOOL_CURSOR_TEXTURES := {
 	"wood": preload("res://assets/Terrain/Resources/Tools/Tool_02.png"),
 	"gold": preload("res://assets/Terrain/Resources/Tools/Tool_04.png"),
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
+	"stone": preload("res://assets/Terrain/Resources/Tools/Tool_04.png"),
 	"attack": preload("res://assets/UI Elements/UI Elements/Icons/Icon_05.png"),
 }
 const TOOL_CURSOR_SIZE := 80
@@ -60,6 +61,7 @@ const SceneryScript := preload("res://scripts/world/scenery.gd")
 const CloudsScript := preload("res://scripts/world/clouds.gd")
 const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const UnitData := preload("res://scripts/units/unit_data.gd")
+const STONE_SCENE := preload("res://scenes/resources/stone_rock.tscn")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
 const FLOCK_COUNT := 3
@@ -480,7 +482,7 @@ func _add_scenery() -> void:
 	var scenery := SceneryScript.new()
 	_world.add_child(scenery)
 	_world.move_child(scenery, 0)  # antes do chão: espuma e pedras ficam sob a ilha
-	scenery.populate(_world, _entities)
+	scenery.populate(_world, _entities, _spawn_stone)
 	_build_manager.cells_claimed.connect(scenery.clear_cells)
 
 
@@ -574,6 +576,12 @@ func _spawn_sheep(cell: Vector2i) -> Sheep:
 	sheep.setup(_world)
 	_add_resource_node(sheep, cell)
 	return sheep
+
+
+func _spawn_stone(cell: Vector2i, texture: Texture2D) -> void:
+	var rock := STONE_SCENE.instantiate()
+	rock.texture = texture
+	_add_resource_node(rock, cell)
 
 
 func _spawn_gold_ore(cell: Vector2i) -> void:
