@@ -68,7 +68,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 ## Combate
 
-- **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Sobre um inimigo o cursor vira uma **espada**. Se o inimigo se afastar, o guerreiro vai atrás. Mandar para outro lugar encerra o ataque.
+- **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Sobre um inimigo o cursor vira uma **espada**. O guerreiro mira onde o inimigo está agora: se ele andar, vai atrás, e se os dois se encontrarem no caminho a luta começa ali. Mandar para outro lugar encerra o ataque.
 - **Alcance do guerreiro:** sem ordem para cumprir, vai sozinho atrás do inimigo que entrar a cerca de 3 células do posto dele (o lugar para onde foi mandado ou a porta do quartel) e depois volta. Enquanto está indo para onde você mandou, não se distrai.
 - **Recuperação:** o guerreiro que passa 6 s sem lutar nem apanhar recupera 1 de vida por segundo (de quase morto a cheio em ~100 s). Mandar andar ou atacar interrompe a cura, que só recomeça 6 s depois de ele chegar, com cruzes verdes subindo a cada 2 s (sem o círculo do healer). O inimigo não se cura. **Planejado:** healer (Monk).
 - **Revide:** quem está parado e apanha devolve o golpe, se o agressor estiver ao alcance.

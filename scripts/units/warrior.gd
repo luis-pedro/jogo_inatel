@@ -27,6 +27,8 @@ const REGEN_PER_SECOND := 1.0
 const HEAL_TEXTURE := preload("res://assets/custom/heal_effect_no_ring.png")
 const HEAL_EFFECT_INTERVAL := 2.0  # segundos entre um brilho e outro
 const REPATH_INTERVAL := 0.3  # segundos entre recalcular o caminho até quem se move
+## Quanto o alvo precisa ter andado (px) para valer um caminho novo.
+const TARGET_MOVED := 16.0
 const FRAME_SIZE := Vector2i(192, 192)
 ## O pack não tem animação de morte: o guerreiro tomba, levanta poeira e some.
 const DUST_TEXTURE := preload("res://assets/Particle FX/Dust_01.png")
@@ -72,6 +74,11 @@ var _cooldown := 0.0
 var _hit_timer := 0.0
 ## O jogador mandou atacar `_target`: se ele se afastar, vai atrás.
 var _ordered_attack := false
+## Num ataque mandado: o lado do alvo que coube a este guerreiro, onde o alvo estava na hora da
+## ordem e onde estava quando o caminho atual foi calculado.
+var _attack_offset := Vector2.ZERO
+var _ordered_from := Vector2.ZERO
+var _aimed_at := Vector2.ZERO
 ## A caminho de onde o jogador mandou: não se distrai com inimigos até chegar.
 var _marching := false
 ## Quem ele ataca por conta própria, de que distância e quão rápido vai atrás.
@@ -146,7 +153,8 @@ func take_damage(amount: int, attacker: Node2D) -> void:
 		_start_attack(attacker)
 
 
-## Ordem do jogador: ir até `spot`, ao lado do inimigo, e atacar. Devolve se deu para chegar.
+## Ordem do jogador: atacar `target`, chegando pelo lado de `spot`. Se ele andar, o guerreiro vai
+## atrás dele (ver `_follow_ordered_target`). Devolve se deu para chegar.
 func command_attack(target: Node2D, spot: Vector2) -> bool:
 	var path := _world.find_path(position, spot)
 	if path.is_empty():
@@ -156,6 +164,9 @@ func command_attack(target: Node2D, spot: Vector2) -> bool:
 	_holding = true
 	_target = target
 	_ordered_attack = true
+	_attack_offset = spot - target.position
+	_ordered_from = target.position
+	_aimed_at = target.position
 	_marching = true
 	_chasing = false
 	_walk(path, MARCH_SPEED)
@@ -235,7 +246,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _regenerate(delta: float) -> void:
-	if _state == State.ATTACK or _chasing or _marching:
+	if _state == State.ATTACK or _chasing or _marching or (_ordered_attack and _state == State.WALK):
 		_calm_time = 0.0
 		return
 	_calm_time += delta
@@ -321,12 +332,13 @@ func _follow_path(delta: float) -> void:
 
 ## Sem ordem para cumprir, escolhe entre atacar, perseguir e voltar para o posto.
 func _decide() -> void:
-	if _marching:
-		return
 	if _ordered_attack:
 		if is_instance_valid(_target) and not _target.is_dead():
-			return  # o ataque mandado pelo jogador cuida de si (ver `_chase_ordered_target`)
+			_follow_ordered_target()
+			return
 		_ordered_attack = false
+	if _marching:
+		return
 	if not _is_threat(_target):
 		_target = _find_threat()
 	if _target == null:
@@ -400,13 +412,30 @@ func _fight(delta: float) -> void:
 		_sprite.play("attack")
 
 
-## Ataque mandado pelo jogador: o inimigo saiu do alcance, então vai até ele de novo.
+## A caminho de um ataque mandado: mira onde o inimigo está agora, não onde ele estava. Se ele já
+## saiu do lugar e está ao alcance, luta ali mesmo em vez de seguir apanhando.
+func _follow_ordered_target() -> void:
+	if _state != State.WALK:
+		return  # já está batendo; se o alvo sair do alcance, `_fight` manda atrás
+	if _in_range(_target) and _target.position.distance_to(_ordered_from) > TARGET_MOVED:
+		_marching = false
+		_post = position
+		_start_attack(_target)
+	elif _repath <= 0.0 and _target.position.distance_to(_aimed_at) > TARGET_MOVED:
+		_chase_ordered_target()
+
+
+## Ataque mandado pelo jogador: calcula o caminho até onde o inimigo está.
 func _chase_ordered_target() -> bool:
 	if not _ordered_attack or not is_instance_valid(_target) or _target.is_dead():
 		return false
-	var path := _world.find_path(position, _target.position)
+	var goal := _world.nearest_free_point(_target.position + _attack_offset)
+	var path := _world.find_path(position, goal)
 	if path.is_empty():
 		return false
+	_post = goal
+	_aimed_at = _target.position
+	_repath = REPATH_INTERVAL
 	_walk(path, MARCH_SPEED)
 	return true
 
