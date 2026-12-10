@@ -14,6 +14,9 @@ const TOOL_CURSOR_TEXTURES := {
 	"attack": preload("res://assets/UI Elements/UI Elements/Icons/Icon_05.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+## O ícone da espada ocupa quase a imagem toda (as ferramentas, menos da metade), então é reduzido
+## mais para ficar do mesmo tamanho na tela.
+const ATTACK_CURSOR_SIZE := 36
 const BOX_FILL := Color(1.0, 1.0, 1.0, 0.15)
 const BOX_BORDER := Color(1.0, 1.0, 1.0, 0.9)
 ## Em grupo, cada guerreiro vai para um ponto em volta do clique: distância entre eles (px),
@@ -107,7 +110,8 @@ func _ready() -> void:
 	GameState.reset()
 	for type in TOOL_CURSOR_TEXTURES:
 		var image: Image = TOOL_CURSOR_TEXTURES[type].get_image()
-		image.resize(TOOL_CURSOR_SIZE, TOOL_CURSOR_SIZE, Image.INTERPOLATE_NEAREST)
+		var size := ATTACK_CURSOR_SIZE if type == "attack" else TOOL_CURSOR_SIZE
+		image.resize(size, size, Image.INTERPOLATE_NEAREST)
 		_tool_cursors[type] = image
 	_build_manager.building_completed.connect(_on_building_completed)
 	_camera.set_world_limits(_world.get_world_rect())
@@ -198,10 +202,11 @@ func _update_cursor() -> void:
 	# Mãozinha sobre um guerreiro (selecionar) ou um prédio que dá para abrir (quartel).
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "clickable" else Input.CURSOR_ARROW)
 	# Imagem nula volta ao cursor padrão do sistema. O ponto ativo fica no centro da ferramenta.
+	var cursor: Image = _tool_cursors.get(hovered)
 	Input.set_custom_mouse_cursor(
-		_tool_cursors.get(hovered),
+		cursor,
 		Input.CURSOR_ARROW,
-		Vector2(TOOL_CURSOR_SIZE, TOOL_CURSOR_SIZE) / 2.0
+		Vector2(cursor.get_size()) / 2.0 if cursor != null else Vector2.ZERO
 	)
 
 
