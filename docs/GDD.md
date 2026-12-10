@@ -87,7 +87,7 @@ Assets disponíveis em `assets/Buildings/<Cor> Buildings/`:
 
 | Construção | Função | Custo |
 |---|---|---|
-| House (1–3) | +2 aldeões | 20 madeira *(provisório)* |
+| House (1–3) | +2 aldeões | 20 madeira + 10 pedra *(provisório)* |
 | Castle | Centro do reino **[A definir]** | — |
 | Barracks (Quartel) | Transforma aldeões em Warriors (Lancer **[A definir]**) | 50 madeira + 30 pedra *(provisório)* |
 | Archery | Treina Archers **[A definir]** | **[A definir]** |
