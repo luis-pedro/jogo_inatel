@@ -38,12 +38,14 @@ const TARGET_ATTEMPTS := 8
 ## - capacity: quanto cabe na mochila antes de levar para casa. Madeira 13: árvore grande
 ##   (14 a 25) dá 2 viagens e pequena (5 a 12) dá 1. Ouro 30: minério pequeno (20 a 30) dá 1
 ##   viagem, médio (40 a 60) dá 2 e grande (70 a 90) dá 3. Comida 15: uma ovelha (12 a 30)
-##   dá 1 ou 2 viagens.
+##   dá 1 ou 2 viagens. Pedra 20: uma pedra (10 a 30) dá 1 ou 2.
 ## - per_swing: quanto tira a cada golpe (um ciclo da animação de trabalho).
 ## - travel / work / carry: animações de ida, trabalho e volta carregado.
 const JOBS := {
 	"wood": {"capacity": 13, "per_swing": 2, "travel": "run_axe", "work": "chop", "carry": "run_wood"},
 	"gold": {"capacity": 30, "per_swing": 4, "travel": "run_pickaxe", "work": "mine", "carry": "run_gold"},
+	# O pack não tem aldeão carregando pedra: volta com a picareta na mão.
+	"stone": {"capacity": 20, "per_swing": 3, "travel": "run_pickaxe", "work": "mine", "carry": "run_pickaxe"},
 	"food": {"capacity": 15, "per_swing": 3, "travel": "run_knife", "work": "butcher", "carry": "run_meat"},
 }
 ## Segundos para o aldeão sumir pela porta do quartel.

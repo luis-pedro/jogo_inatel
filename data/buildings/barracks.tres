@@ -15,5 +15,6 @@ construction_site_texture = ExtResource("3")
 build_time = 12.0
 trains = ExtResource("4")
 cost = {
-"wood": 50
+"wood": 50,
+"stone": 30
 }

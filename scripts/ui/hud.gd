@@ -200,8 +200,9 @@ func _on_train_pressed() -> void:
 
 
 func _update_resources(resources: Dictionary) -> void:
-	_resources.text = "Comida: %d    Ouro: %d    Madeira: %d" % [
-		resources.get("food", 0), resources.get("gold", 0), resources.get("wood", 0)
+	_resources.text = "Comida: %d    Ouro: %d    Madeira: %d    Pedra: %d" % [
+		resources.get("food", 0), resources.get("gold", 0), resources.get("wood", 0),
+		resources.get("stone", 0)
 	]
 	_refresh_cards()
 

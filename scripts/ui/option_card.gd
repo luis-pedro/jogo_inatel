@@ -2,7 +2,7 @@ extends Button
 ## Cartão de uma opção de menu (construção ou tropa): nome em cima, imagem no meio e o custo
 ## embaixo. O recurso que estiver faltando aparece em vermelho.
 
-const NAMES := {"food": "comida", "gold": "ouro", "wood": "madeira", "villager": "aldeão"}
+const NAMES := {"food": "comida", "gold": "ouro", "wood": "madeira", "stone": "pedra", "villager": "aldeão"}
 const CARD_SIZE := Vector2(216, 230)
 ## Largura quando há três custos lado a lado.
 const WIDE_CARD_WIDTH := 320.0

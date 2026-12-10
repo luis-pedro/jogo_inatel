@@ -15,6 +15,7 @@ const STARTING_RESOURCES := {
 	"food": 50,
 	"gold": 20,
 	"wood": 100,
+	"stone": 0,
 }
 
 var resources: Dictionary = {}
