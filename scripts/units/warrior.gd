@@ -24,6 +24,11 @@ const REGEN_DELAY := 6.0  # segundos
 const REGEN_PER_SECOND := 2.0
 const REPATH_INTERVAL := 0.3  # segundos entre recalcular o caminho até quem se move
 const FRAME_SIZE := Vector2i(192, 192)
+## O pack não tem animação de morte: o guerreiro tomba, levanta poeira e some.
+const DUST_TEXTURE := preload("res://assets/Particle FX/Dust_01.png")
+const DUST_FRAME_SIZE := Vector2i(64, 64)
+const FALL_TIME := 0.35
+const BODY_TIME := 0.8  # quanto o corpo fica caído antes de sumir
 ## Altura (px, a partir do topo do frame) onde ficam os pés.
 const FEET_Y := 132
 
@@ -373,7 +378,7 @@ func _on_animation_finished() -> void:
 		_sprite.play("idle")
 
 
-## Sai dos grupos na hora (ninguém mais o alcança nem seleciona) e some aos poucos.
+## Sai dos grupos na hora (ninguém mais o alcança nem seleciona), tomba para trás e some.
 func _die() -> void:
 	_dead = true
 	for group in get_groups():
@@ -381,6 +386,32 @@ func _die() -> void:
 	set_selected(false)
 	set_physics_process(false)
 	died.emit(self)
+	_health.hide()
+	_sprite.play("idle")
+	_sprite.pause()
+	# Cai para o lado oposto ao que estava olhando.
+	var side := 1.0 if _sprite.flip_h else -1.0
 	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.6)
+	tween.tween_property(_sprite, "rotation", side * PI / 2.0, FALL_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Sobe um pouco ao deitar, para o corpo não afundar no chão.
+	tween.parallel().tween_property(_sprite, "position:y", -22.0, FALL_TIME)
+	tween.tween_callback(_spawn_death_dust.bind(side))
+	tween.tween_interval(BODY_TIME)
+	tween.tween_property(self, "modulate:a", 0.0, 0.5)
 	tween.tween_callback(queue_free)
+
+
+## A poeira entra ao lado do corpo (e não como filha dele), para não sumir junto.
+func _spawn_death_dust(side: float) -> void:
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	SpriteSheets.add_animation(frames, "dust", DUST_TEXTURE, DUST_FRAME_SIZE, 12.0, false)
+	var puff := AnimatedSprite2D.new()
+	puff.sprite_frames = frames
+	puff.position = position + Vector2(side * 28.0, 1.0)  # 1 px abaixo: desenhada na frente
+	puff.scale = Vector2(2.0, 2.0)
+	puff.offset = Vector2(0, -10)
+	puff.animation_finished.connect(puff.queue_free)
+	get_parent().add_child(puff)
+	puff.play("dust")
