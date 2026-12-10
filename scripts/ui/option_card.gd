@@ -1,8 +1,17 @@
 extends Button
 ## Cartão de uma opção de menu (construção ou tropa): nome em cima, imagem no meio e o custo
-## embaixo. O recurso que estiver faltando aparece em vermelho.
+## embaixo (quantidade e ícone). A quantidade que estiver faltando aparece em vermelho.
 
-const NAMES := {"food": "comida", "gold": "ouro", "wood": "madeira", "stone": "pedra", "villager": "aldeão"}
+## Ícone de cada tipo de custo e, quando o desenho está numa folha maior, o quadro onde ele fica.
+## A parte transparente em volta é cortada, para todos ficarem do mesmo tamanho na tela.
+const ICONS := {
+	"food": [preload("res://assets/UI Elements/UI Elements/Icons/Icon_04.png"), Rect2i()],
+	"gold": [preload("res://assets/UI Elements/UI Elements/Icons/Icon_03.png"), Rect2i()],
+	"wood": [preload("res://assets/UI Elements/UI Elements/Icons/Icon_02.png"), Rect2i()],
+	"stone": [preload("res://assets/Terrain/Decorations/Rocks/Rock2.png"), Rect2i()],
+	"villager": [preload("res://assets/Units/Blue Units/Pawn/Pawn_Idle.png"), Rect2i(0, 0, 192, 192)],
+}
+const ICON_SIZE := Vector2(34, 34)
 const CARD_SIZE := Vector2(216, 230)
 ## Largura quando há três custos lado a lado.
 const WIDE_CARD_WIDTH := 320.0
@@ -41,13 +50,18 @@ func setup(title: String, picture: Texture2D, cost: Dictionary) -> void:
 
 	var costs := HBoxContainer.new()
 	costs.alignment = BoxContainer.ALIGNMENT_CENTER
-	costs.add_theme_constant_override("separation", 14)
+	costs.add_theme_constant_override("separation", 18)
 	costs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(costs)
 	for type in cost:
-		var label := _label("%d %s" % [cost[type], NAMES.get(type, type)], 18)
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 4)
+		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := _label(str(cost[type]), 22)
 		_cost_labels[type] = label
-		costs.add_child(label)
+		item.add_child(label)
+		item.add_child(_icon(type))
+		costs.add_child(item)
 
 
 ## Pinta de vermelho o que o jogador não tem o suficiente.
@@ -55,6 +69,25 @@ func refresh(resources: Dictionary) -> void:
 	for type in _cost_labels:
 		var missing: bool = resources.get(type, 0) < _cost[type]
 		_cost_labels[type].add_theme_color_override("font_color", MISSING_COLOR if missing else TEXT_COLOR)
+
+
+func _icon(type: String) -> TextureRect:
+	var texture: Texture2D = ICONS[type][0]
+	var frame: Rect2i = ICONS[type][1]
+	if not frame.has_area():
+		frame = Rect2i(Vector2i.ZERO, Vector2i(texture.get_size()))
+	var used := texture.get_image().get_region(frame).get_used_rect()
+	var cropped := AtlasTexture.new()
+	cropped.atlas = texture
+	cropped.region = Rect2(frame.position + used.position, used.size)
+
+	var icon := TextureRect.new()
+	icon.texture = cropped
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = ICON_SIZE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
 
 
 func _label(content: String, font_size: int) -> Label:
