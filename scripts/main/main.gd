@@ -13,6 +13,8 @@ const TOOL_CURSOR_TEXTURES := {
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+## Marca o lugar para onde o guerreiro foi mandado.
+const MOVE_MARKER_TEXTURE := preload("res://assets/UI Elements/UI Elements/Cursors/Cursor_04.png")
 
 ## Tipos de árvore sorteados ao criar o cenário (cada um com seu toco).
 const TREE_TYPES := [
@@ -71,6 +73,7 @@ var _press_pending := false
 var _press_position := Vector2.ZERO
 var _tool_cursors := {}  # tipo de recurso -> Image
 var _active_cursor := ""  # recurso sob o mouse ("" = cursor padrão)
+var _selected_soldier: Node2D = null
 
 @onready var _world: World = $World
 @onready var _camera: GameCamera = $Camera
@@ -116,6 +119,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_fullscreen()
 	elif event.is_action_pressed("build_house"):  # tecla B
 		_hud.toggle_build_menu()
+	elif _selected_soldier != null and _is_deselect(event):
+		_select_soldier(null)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_left_click(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
@@ -131,15 +136,17 @@ func _update_cursor() -> void:
 	# Não muda o cursor durante a construção nem quando o mouse está sobre a interface.
 	if not _build_manager.is_placing() and get_viewport().gui_get_hovered_control() == null:
 		var source := _find_gatherable_at(get_global_mouse_position())
-		if source != null and source.can_be_targeted() and source.worker == null:
+		if _find_soldier_at(get_global_mouse_position()) != null:
+			hovered = "clickable"
+		elif source != null and source.can_be_targeted() and source.worker == null:
 			hovered = source.resource_type
 		elif source == null and _find_trainer_at(get_global_mouse_position()) != null:
-			hovered = "building"
+			hovered = "clickable"
 	if hovered == _active_cursor:
 		return
 	_active_cursor = hovered
-	# Mãozinha sobre um prédio que dá para abrir (quartel).
-	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "building" else Input.CURSOR_ARROW)
+	# Mãozinha sobre um guerreiro (selecionar) ou um prédio que dá para abrir (quartel).
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "clickable" else Input.CURSOR_ARROW)
 	# Imagem nula volta ao cursor padrão do sistema. O ponto ativo fica no centro da ferramenta.
 	Input.set_custom_mouse_cursor(
 		_tool_cursors.get(hovered),
@@ -168,17 +175,75 @@ func _handle_left_click(event: InputEventMouseButton) -> void:
 			_on_world_clicked(get_global_mouse_position())
 
 
+## Guerreiro selecionado: clicar num lugar vazio o manda para lá. Recursos e quartel continuam
+## funcionando como sempre (e soltam a seleção).
 func _on_world_clicked(world_point: Vector2) -> void:
+	var soldier := _find_soldier_at(world_point)
+	if soldier != null:
+		_hud.close_menus()
+		_select_soldier(null if soldier == _selected_soldier else soldier)
+		return
 	var source := _find_gatherable_at(world_point)
 	if source != null and source.can_be_targeted():
+		_select_soldier(null)
 		_hud.close_menus()
 		_assign_gatherer(source)
 		return
 	var trainer := _find_trainer_at(world_point)
 	if trainer != null:
+		_select_soldier(null)
 		_hud.open_train_menu(trainer)
+		return
+	_hud.close_menus()
+	if _selected_soldier != null:
+		_command_soldier(world_point)
+
+
+## O guerreiro sob o ponto (o mais à frente), ou `null`.
+func _find_soldier_at(world_point: Vector2) -> Node2D:
+	var best: Node2D = null
+	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_SOLDIERS):
+		var soldier := node as Node2D
+		if soldier.get_click_rect().has_point(world_point) \
+				and (best == null or soldier.position.y > best.position.y):
+			best = soldier
+	return best
+
+
+## `null` solta a seleção.
+func _select_soldier(soldier: Node2D) -> void:
+	if _selected_soldier != null:
+		_selected_soldier.set_selected(false)
+	_selected_soldier = soldier
+	if soldier != null:
+		soldier.set_selected(true)
+	_hud.set_selection(soldier != null)
+
+
+func _is_deselect(event: InputEvent) -> bool:
+	return event.is_action_pressed("cancel_build") or (event is InputEventMouseButton \
+			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
+
+
+func _command_soldier(world_point: Vector2) -> void:
+	var destination: Variant = _selected_soldier.command_move(world_point)
+	if destination == null:
+		_hud.show_message("Não dá para chegar até lá.")
 	else:
-		_hud.close_menus()
+		_show_move_marker(destination)
+
+
+## Moldura que encolhe e some no destino. Entra no mundo, abaixo das construções e unidades.
+func _show_move_marker(point: Vector2) -> void:
+	var marker := Sprite2D.new()
+	marker.texture = MOVE_MARKER_TEXTURE
+	marker.position = point
+	marker.scale = Vector2(0.6, 0.6)
+	_world.add_child(marker)
+	var tween := marker.create_tween()
+	tween.tween_property(marker, "scale", Vector2(0.3, 0.3), 0.4)
+	tween.tween_property(marker, "modulate:a", 0.0, 0.2)
+	tween.tween_callback(marker.queue_free)
 
 
 ## O quartel pronto sob o ponto (o mais à frente), ou `null`.

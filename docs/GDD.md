@@ -61,7 +61,8 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 - **Quartel:** 3×2 células, **50 madeira** (depois também pedra), erguido por um aldeão em 12 s. Não gera aldeões.
 - **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
-- **Guerreiro:** não coleta nem constrói. Fica de guarda perto do quartel. **Planejado:** atacar inimigos.
+- **Guerreiro:** não coleta nem constrói. Recém-treinado, faz ronda perto do quartel.
+- **Comandar:** clicar no guerreiro o seleciona (moldura nos cantos); clicar num lugar do mapa o faz caminhar até lá e ficar. Obstáculos são contornados; clicar em cima de um leva ao espaço livre ao lado. Clique direito, Esc ou clicar nele de novo solta a seleção. Clicar num recurso ou no quartel continua fazendo o de sempre. Um guerreiro por vez. **Planejado:** atacar inimigos.
 
 ## Cenário
 
@@ -108,7 +109,7 @@ Assets disponíveis em `assets/Units/<Cor> Units/`:
 
 ## 10. Interface (HUD)
 
-**Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · roda do mouse dá zoom · **B** (ou botão) abre o menu de construção · **R** gira a casa (3 orientações) · clique no quartel abre o treino · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
+**Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · roda do mouse dá zoom · **B** (ou botão) abre o menu de construção · **R** gira a casa (3 orientações) · clique no quartel abre o treino · clique num guerreiro o seleciona e o clique seguinte o move · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
 
 - Contadores de recursos (comida, ouro, madeira) e população.
 - Menu de construção.
