@@ -18,6 +18,10 @@ const ATTACK_INTERVAL := 1.0  # segundos entre golpes
 const HIT_DELAY := 0.25  # do começo da animação até a espada acertar
 ## Raio (px) em volta do posto em que o guerreiro vai sozinho atrás de um inimigo.
 const SIGHT_RANGE := 200.0
+## Recuperação: depois deste tempo sem lutar nem apanhar, volta a ganhar vida, devagar (o healer
+## vai ser o jeito rápido).
+const REGEN_DELAY := 6.0  # segundos
+const REGEN_PER_SECOND := 2.0
 const REPATH_INTERVAL := 0.3  # segundos entre recalcular o caminho até quem se move
 const FRAME_SIZE := Vector2i(192, 192)
 ## Altura (px, a partir do topo do frame) onde ficam os pés.
@@ -67,6 +71,9 @@ var _sight_range := SIGHT_RANGE
 var _chase_speed := MARCH_SPEED
 var _chasing := false
 var _repath := 0.0
+var _regen_per_second := REGEN_PER_SECOND
+var _calm_time := 0.0  # há quanto tempo sem lutar
+var _regen_pool := 0.0  # fração de ponto de vida já recuperada
 var _dead := false
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -119,6 +126,7 @@ func take_damage(amount: int, attacker: Node2D) -> void:
 		return
 	_sprite.modulate = Color(1.0, 0.5, 0.5)
 	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.2)
+	_calm_time = 0.0
 	_health.damage(amount)
 	# Quem está parado (ou só fazendo ronda) revida; quem cumpre uma ordem de andar segue caminho.
 	var free := _state == State.IDLE or _state == State.GUARD or (_state == State.WALK and not _holding)
@@ -193,6 +201,7 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_repath -= delta
 	_decide()
+	_regenerate(delta)
 	match _state:
 		State.IDLE:
 			_timer -= delta
@@ -209,6 +218,20 @@ func _physics_process(delta: float) -> void:
 			_follow_path(delta)
 		State.ATTACK:
 			_fight(delta)
+
+
+func _regenerate(delta: float) -> void:
+	if _state == State.ATTACK or _chasing:
+		_calm_time = 0.0
+		return
+	_calm_time += delta
+	if _calm_time < REGEN_DELAY or _health.current >= _health.max_health:
+		_regen_pool = 0.0
+		return
+	_regen_pool += _regen_per_second * delta
+	var points := int(_regen_pool)
+	_regen_pool -= points
+	_health.heal(points)
 
 
 func _start_idle() -> void:

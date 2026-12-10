@@ -30,6 +30,14 @@ func damage(amount: int) -> void:
 		died.emit()
 
 
+## Devolve vida, até o máximo. Quem já morreu não volta. (O healer vai usar isto também.)
+func heal(amount: int) -> void:
+	if current <= 0 or current >= max_health:
+		return
+	current = mini(current + amount, max_health)
+	queue_redraw()
+
+
 func _draw() -> void:
 	if current >= max_health or current <= 0:
 		return

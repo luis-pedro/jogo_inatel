@@ -18,6 +18,7 @@ func _init() -> void:
 	_foes_group = PhysicsLayers.GROUP_SOLDIERS
 	_sight_range = ENEMY_SIGHT_RANGE
 	_chase_speed = CHASE_SPEED
+	_regen_per_second = 0.0  # o inimigo não se cura
 
 
 func _join_groups() -> void:
