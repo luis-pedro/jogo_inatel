@@ -2,7 +2,7 @@ extends Node2D
 ## Cena principal: monta o mapa, a câmera, a construção e a interface.
 
 ## Quanto o mouse pode se mover (em px) entre apertar e soltar e ainda contar como clique.
-## Acima disso é um arrasto (da câmera).
+## Acima disso é um arrasto, que desenha o retângulo de seleção.
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
@@ -13,6 +13,8 @@ const TOOL_CURSOR_TEXTURES := {
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+const BOX_FILL := Color(1.0, 1.0, 1.0, 0.15)
+const BOX_BORDER := Color(1.0, 1.0, 1.0, 0.9)
 ## Em grupo, cada guerreiro vai para um ponto em volta do clique: distância entre eles (px),
 ## quantos "passos" procurar em cada direção e o mínimo entre dois destinos.
 const FORMATION_SPACING := Vector2(80, 60)
@@ -75,7 +77,10 @@ const START_CLEARING_RADIUS := 6.0
 @export var sheep_scene: PackedScene
 
 var _press_pending := false
-var _press_position := Vector2.ZERO
+var _press_position := Vector2.ZERO  # na tela
+var _press_world := Vector2.ZERO  # no mundo, para o retângulo não se mexer junto com a câmera
+var _dragging := false
+var _selection_box := Node2D.new()
 var _tool_cursors := {}  # tipo de recurso -> Image
 var _active_cursor := ""  # recurso sob o mouse ("" = cursor padrão)
 var _selected_soldiers: Array[Node2D] = []
@@ -104,6 +109,8 @@ func _ready() -> void:
 	_spawn_trees(gold_cells, flock_centers)
 	_add_scenery()
 	_add_clouds()
+	_selection_box.draw.connect(_draw_selection_box)
+	add_child(_selection_box)  # por último: fica acima de tudo no mundo
 	_camera.position = _world.cell_to_world(_world.get_center_cell())
 	_camera.reset_smoothing()
 
@@ -112,11 +119,26 @@ func _ready() -> void:
 	_build_manager.placement_failed.connect(_hud.show_message)
 	_build_manager.placing_changed.connect(
 			func(is_placing: bool): _hud.set_placing(is_placing, _build_manager.can_rotate()))
-	_build_manager.placing_changed.connect(func(is_placing: bool): _camera.left_drag_enabled = not is_placing)
+	# Começar uma construção no meio de um arrasto desiste do retângulo.
+	_build_manager.placing_changed.connect(func(_is_placing: bool): _cancel_drag())
 
 
 func _process(_delta: float) -> void:
 	_update_cursor()
+	if _dragging:
+		_selection_box.queue_redraw()  # a câmera pode andar durante o arrasto
+
+
+## O fim e o movimento do arrasto são vistos aqui, antes da interface: assim soltar o botão em
+## cima de um menu ou do botão Construir não deixa o retângulo preso na tela.
+func _input(event: InputEvent) -> void:
+	if not _press_pending:
+		return
+	if event is InputEventMouseMotion:
+		if event.position.distance_to(_press_position) > CLICK_DRAG_THRESHOLD:
+			_dragging = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_finish_press(_screen_to_world(event.position))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -126,8 +148,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.toggle_build_menu()
 	elif not _selected_soldiers.is_empty() and _is_deselect(event):
 		_clear_selection()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_handle_left_click(event)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_start_press(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
 		# Atalho de teste para ganhar recursos sem coletar.
 		for type in GameState.resources:
@@ -169,17 +191,48 @@ func _toggle_fullscreen() -> void:
 	)
 
 
-## Distingue clique de arrasto: o botão esquerdo também move a câmera, então só conta como
-## clique se soltar perto de onde apertou. O BuildManager "consome" os cliques de construção,
-## então o press deles nunca chega aqui.
-func _handle_left_click(event: InputEventMouseButton) -> void:
-	if event.pressed:
-		_press_pending = true
-		_press_position = event.position
-	elif _press_pending:
-		_press_pending = false
-		if event.position.distance_to(_press_position) <= CLICK_DRAG_THRESHOLD:
-			_on_world_clicked(get_global_mouse_position())
+## O botão esquerdo serve para clicar e para arrastar o retângulo de seleção; só ao soltar dá para
+## saber qual foi. O BuildManager "consome" os cliques de construção, então eles não chegam aqui.
+func _start_press(event: InputEventMouseButton) -> void:
+	_press_pending = true
+	_press_position = event.position
+	_press_world = _screen_to_world(event.position)
+
+
+func _finish_press(world_point: Vector2) -> void:
+	var was_dragging := _dragging
+	_cancel_drag()
+	if was_dragging:
+		_select_in_rect(Rect2(_press_world, world_point - _press_world).abs())
+	else:
+		_on_world_clicked(world_point)
+
+
+func _cancel_drag() -> void:
+	_press_pending = false
+	_dragging = false
+	_selection_box.queue_redraw()
+
+
+func _screen_to_world(point: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * point
+
+
+func _draw_selection_box() -> void:
+	if not _dragging:
+		return
+	var rect := Rect2(_press_world, get_global_mouse_position() - _press_world).abs()
+	_selection_box.draw_rect(rect, BOX_FILL)
+	_selection_box.draw_rect(rect, BOX_BORDER, false, 2.0)
+
+
+## Soma à seleção todo guerreiro que o retângulo toca. Um retângulo vazio não muda nada.
+func _select_in_rect(rect: Rect2) -> void:
+	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_SOLDIERS):
+		var soldier := node as Node2D
+		if not soldier in _selected_soldiers and rect.intersects(soldier.get_click_rect()):
+			_hud.close_menus()
+			_toggle_soldier(soldier)
 
 
 ## Clicar num guerreiro o soma à seleção (ou tira, se já estava). Enquanto houver algum
