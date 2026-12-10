@@ -22,6 +22,10 @@ const SIGHT_RANGE := 200.0
 ## vai ser o jeito rápido).
 const REGEN_DELAY := 6.0  # segundos
 const REGEN_PER_SECOND := 2.0
+## Cruzes subindo (o brilho do Monk sem o círculo, ver `tools/make_heal_effect.gd`), repetidas
+## enquanto a vida está voltando.
+const HEAL_TEXTURE := preload("res://assets/custom/heal_effect_no_ring.png")
+const HEAL_EFFECT_INTERVAL := 2.0  # segundos entre um brilho e outro
 const REPATH_INTERVAL := 0.3  # segundos entre recalcular o caminho até quem se move
 const FRAME_SIZE := Vector2i(192, 192)
 ## O pack não tem animação de morte: o guerreiro tomba, levanta poeira e some.
@@ -79,6 +83,8 @@ var _repath := 0.0
 var _regen_per_second := REGEN_PER_SECOND
 var _calm_time := 0.0  # há quanto tempo sem lutar
 var _regen_pool := 0.0  # fração de ponto de vida já recuperada
+var _heal_effect := AnimatedSprite2D.new()
+var _heal_effect_time := 0.0
 var _dead := false
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -105,6 +111,7 @@ func _ready() -> void:
 	_create_health()
 	_health.died.connect(_die)
 	add_child(_health)
+	_create_heal_effect()
 	_enter()
 
 
@@ -230,13 +237,36 @@ func _regenerate(delta: float) -> void:
 		_calm_time = 0.0
 		return
 	_calm_time += delta
-	if _calm_time < REGEN_DELAY or _health.current >= _health.max_health:
+	if _calm_time < REGEN_DELAY or _health.current >= _health.max_health or _regen_per_second <= 0.0:
 		_regen_pool = 0.0
+		_heal_effect_time = 0.0  # o próximo começo de cura já mostra o brilho
 		return
+	_heal_effect_time -= delta
+	if _heal_effect_time <= 0.0:
+		_heal_effect_time = HEAL_EFFECT_INTERVAL
+		play_heal_effect()
 	_regen_pool += _regen_per_second * delta
 	var points := int(_regen_pool)
 	_regen_pool -= points
 	_health.heal(points)
+
+
+## Também serve para o healer, quando ele existir.
+func play_heal_effect() -> void:
+	_heal_effect.show()
+	_heal_effect.frame = 0
+	_heal_effect.play("heal")
+
+
+func _create_heal_effect() -> void:
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	SpriteSheets.add_animation(frames, "heal", HEAL_TEXTURE, FRAME_SIZE, 11.0, false)
+	_heal_effect.sprite_frames = frames
+	_heal_effect.offset = _sprite.offset
+	_heal_effect.hide()
+	_heal_effect.animation_finished.connect(_heal_effect.hide)
+	add_child(_heal_effect)
 
 
 func _start_idle() -> void:
@@ -387,6 +417,7 @@ func _die() -> void:
 	set_physics_process(false)
 	died.emit(self)
 	_health.hide()
+	_heal_effect.hide()
 	_sprite.play("idle")
 	_sprite.pause()
 	# Cai para o lado oposto ao que estava olhando.
