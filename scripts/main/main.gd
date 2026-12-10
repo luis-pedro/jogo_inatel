@@ -6,13 +6,17 @@ extends Node2D
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
-## e faca na ovelha.
+## e faca na ovelha. Sobre um inimigo, a espada.
 const TOOL_CURSOR_TEXTURES := {
 	"wood": preload("res://assets/Terrain/Resources/Tools/Tool_02.png"),
 	"gold": preload("res://assets/Terrain/Resources/Tools/Tool_04.png"),
 	"food": preload("res://assets/Terrain/Resources/Tools/Tool_03.png"),
+	"attack": preload("res://assets/UI Elements/UI Elements/Icons/Icon_05.png"),
 }
 const TOOL_CURSOR_SIZE := 80
+## O ícone da espada ocupa quase a imagem toda (as ferramentas, menos da metade), então é reduzido
+## mais para ficar do mesmo tamanho na tela.
+const ATTACK_CURSOR_SIZE := 36
 const BOX_FILL := Color(1.0, 1.0, 1.0, 0.15)
 const BOX_BORDER := Color(1.0, 1.0, 1.0, 0.9)
 ## Em grupo, cada guerreiro vai para um ponto em volta do clique: distância entre eles (px),
@@ -70,6 +74,16 @@ const PASTURE_TREE_MARGIN := 4.5
 const TREE_COUNT := 50
 const START_CLEARING_RADIUS := 6.0
 
+## Inimigo temporário, só para testar o combate (ver `enemy_warrior.gd`).
+const ENEMY_SCENE := preload("res://scenes/units/enemy_warrior.tscn")
+## Distância (em células) da casa inicial até ele.
+const ENEMY_DISTANCE := Vector2(15.0, 20.0)  # mín., máx.
+## Lugares em volta de um inimigo de onde um guerreiro consegue acertá-lo.
+const ATTACK_SPOTS: Array[Vector2] = [
+	Vector2(-64, 0), Vector2(64, 0), Vector2(-48, 40), Vector2(48, 40),
+	Vector2(-48, -40), Vector2(48, -40), Vector2(0, 56), Vector2(0, -56),
+]
+
 @export var house_data: BuildingData
 @export var pawn_scene: PackedScene
 @export var tree_scene: PackedScene
@@ -96,7 +110,8 @@ func _ready() -> void:
 	GameState.reset()
 	for type in TOOL_CURSOR_TEXTURES:
 		var image: Image = TOOL_CURSOR_TEXTURES[type].get_image()
-		image.resize(TOOL_CURSOR_SIZE, TOOL_CURSOR_SIZE, Image.INTERPOLATE_NEAREST)
+		var size := ATTACK_CURSOR_SIZE if type == "attack" else TOOL_CURSOR_SIZE
+		image.resize(size, size, Image.INTERPOLATE_NEAREST)
 		_tool_cursors[type] = image
 	_build_manager.building_completed.connect(_on_building_completed)
 	_camera.set_world_limits(_world.get_world_rect())
@@ -107,6 +122,7 @@ func _ready() -> void:
 	var gold_cells := _spawn_gold()
 	var flock_centers := _spawn_flocks(gold_cells)
 	_spawn_trees(gold_cells, flock_centers)
+	_spawn_test_enemy()
 	_add_scenery()
 	_add_clouds()
 	_selection_box.draw.connect(_draw_selection_box)
@@ -154,6 +170,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_start_press(event)
+	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F2:
+		# Atalho de teste: outro inimigo onde está o mouse.
+		_spawn_enemy(_world.nearest_free_point(get_global_mouse_position()))
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
 		# Atalho de teste para ganhar recursos sem coletar.
 		for type in GameState.resources:
@@ -169,6 +188,8 @@ func _update_cursor() -> void:
 		var source := _find_gatherable_at(get_global_mouse_position())
 		if _find_soldier_at(get_global_mouse_position()) != null:
 			hovered = "clickable"
+		elif _find_enemy_at(get_global_mouse_position()) != null:
+			hovered = "attack"
 		elif not _selected_soldiers.is_empty():
 			pass  # com guerreiros selecionados, o mapa só serve para movê-los
 		elif source != null and source.can_be_targeted() and source.worker == null:
@@ -181,10 +202,11 @@ func _update_cursor() -> void:
 	# Mãozinha sobre um guerreiro (selecionar) ou um prédio que dá para abrir (quartel).
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered == "clickable" else Input.CURSOR_ARROW)
 	# Imagem nula volta ao cursor padrão do sistema. O ponto ativo fica no centro da ferramenta.
+	var cursor: Image = _tool_cursors.get(hovered)
 	Input.set_custom_mouse_cursor(
-		_tool_cursors.get(hovered),
+		cursor,
 		Input.CURSOR_ARROW,
-		Vector2(TOOL_CURSOR_SIZE, TOOL_CURSOR_SIZE) / 2.0
+		Vector2(cursor.get_size()) / 2.0 if cursor != null else Vector2.ZERO
 	)
 
 
@@ -255,6 +277,14 @@ func _on_world_clicked(world_point: Vector2) -> void:
 		_hud.close_menus()
 		_toggle_soldier(soldier)
 		return
+	var enemy := _find_enemy_at(world_point)
+	if enemy != null:
+		_hud.close_menus()
+		if _selected_soldiers.is_empty():
+			_hud.show_message("Selecione guerreiros para atacar.")
+		else:
+			_command_attack(enemy)
+		return
 	if not _selected_soldiers.is_empty():
 		_command_soldiers(world_point)
 		return
@@ -272,13 +302,73 @@ func _on_world_clicked(world_point: Vector2) -> void:
 
 ## O guerreiro sob o ponto (o mais à frente), ou `null`.
 func _find_soldier_at(world_point: Vector2) -> Node2D:
+	return _find_fighter_at(PhysicsLayers.GROUP_SOLDIERS, world_point)
+
+
+func _find_enemy_at(world_point: Vector2) -> Node2D:
+	return _find_fighter_at(PhysicsLayers.GROUP_ENEMIES, world_point)
+
+
+func _find_fighter_at(group: StringName, world_point: Vector2) -> Node2D:
 	var best: Node2D = null
-	for node in get_tree().get_nodes_in_group(PhysicsLayers.GROUP_SOLDIERS):
-		var soldier := node as Node2D
-		if soldier.get_click_rect().has_point(world_point) \
-				and (best == null or soldier.position.y > best.position.y):
-			best = soldier
+	for node in get_tree().get_nodes_in_group(group):
+		var fighter := node as Node2D
+		if fighter.get_click_rect().has_point(world_point) \
+				and (best == null or fighter.position.y > best.position.y):
+			best = fighter
 	return best
+
+
+## Cada selecionado vai para o lugar livre mais perto dele em volta do inimigo.
+func _command_attack(enemy: Node2D) -> void:
+	var spots := ATTACK_SPOTS.map(func(offset: Vector2): return enemy.position + offset) \
+			.filter(func(spot: Vector2): return _world.is_point_walkable(spot))
+	var free := spots.duplicate()
+	var anyone := false
+	for soldier in _selected_soldiers:
+		if free.is_empty():
+			free = spots.duplicate()  # mais guerreiros que lugares: dividem
+		free.sort_custom(func(a: Vector2, b: Vector2):
+			return soldier.position.distance_squared_to(a) < soldier.position.distance_squared_to(b))
+		for spot in free:
+			if soldier.command_attack(enemy, spot):
+				free.erase(spot)
+				anyone = true
+				break
+	if not anyone:
+		_hud.show_message("Não dá para chegar até lá.")
+
+
+## Num lugar aberto e longe da casa inicial.
+func _spawn_test_enemy() -> void:
+	var house := _world.get_center_cell()
+	var cells := _free_cells(func(cell: Vector2i):
+		var distance := Vector2(cell - house).length()
+		if distance < ENEMY_DISTANCE.x or distance > ENEMY_DISTANCE.y:
+			return false
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				if not _world.is_cell_free(cell + Vector2i(x, y)):
+					return false
+		return true)
+	if not cells.is_empty():
+		_spawn_enemy(_world.cell_to_center(cells.pick_random()))
+
+
+func _spawn_enemy(point: Vector2) -> void:
+	var enemy: Node2D = ENEMY_SCENE.instantiate()
+	enemy.position = point
+	enemy.setup(point, _world)
+	var cell := _world.world_to_cell(point)
+	_world.occupy_cell(cell)  # não dá para construir em cima dele
+	enemy.died.connect(func(_unit: Node2D): _world.release_cell(cell))
+	_entities.add_child(enemy)
+
+
+func _on_soldier_died(soldier: Node2D) -> void:
+	_selected_soldiers.erase(soldier)
+	_hud.set_selection(_selected_soldiers.size())
+	GameState.remove_soldier()
 
 
 func _toggle_soldier(soldier: Node2D) -> void:
@@ -559,6 +649,7 @@ func _spawn_soldier(unit: UnitData, building: Building) -> void:
 	var soldier: Node2D = unit.scene.instantiate()
 	soldier.position = building.get_entrance_point()
 	soldier.setup(_door_point(building), _world)
+	soldier.died.connect(_on_soldier_died)
 	_entities.add_child(soldier)
 	GameState.add_soldier()
 
