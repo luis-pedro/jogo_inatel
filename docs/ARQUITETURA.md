@@ -92,7 +92,7 @@ Tela cheia por padrão (`window/size/mode = Fullscreen`), **F11** alterna para j
 
 **Entrega de recursos:** o aldeão guarda `_carried` (e `_carried_type`) e só chama `GameState.add_resource` ao chegar na porta da casa. Se não houver caminho até a porta, entrega onde está (a carga nunca se perde nem o aldeão fica preso na tarefa).
 
-**Clique vs. arrasto:** o botão esquerdo também desenha o retângulo de seleção, então `main.gd` só trata como clique se o mouse não se afastar mais de 8 px de onde apertou. A câmera arrasta com o botão do meio. O `BuildManager` marca seus cliques como tratados (`set_input_as_handled`) para não virarem seleção.
+**Clique vs. arrasto:** o botão esquerdo também move a câmera e o direito também desenha o retângulo de seleção, então `main.gd` só trata como clique se o mouse não se afastar mais de 8 px de onde apertou. O `BuildManager` marca seus cliques como tratados (`set_input_as_handled`) para não virarem seleção.
 
 Exemplo de uso:
 

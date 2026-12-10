@@ -2,7 +2,7 @@ extends Node2D
 ## Cena principal: monta o mapa, a câmera, a construção e a interface.
 
 ## Quanto o mouse pode se mover (em px) entre apertar e soltar e ainda contar como clique.
-## Acima disso é um arrasto, que desenha o retângulo de seleção.
+## Acima disso é um arrasto: da câmera (botão esquerdo) ou do retângulo de seleção (direito).
 const CLICK_DRAG_THRESHOLD := 8.0
 
 ## Cursor mostrado sobre cada recurso que dá para coletar: machado na árvore, picareta no ouro
@@ -76,7 +76,7 @@ const START_CLEARING_RADIUS := 6.0
 @export var gold_scene: PackedScene
 @export var sheep_scene: PackedScene
 
-var _press_pending := false
+var _press_button := MOUSE_BUTTON_NONE  # botão apertado no mapa e ainda não solto
 var _press_position := Vector2.ZERO  # na tela
 var _press_world := Vector2.ZERO  # no mundo, para o retângulo não se mexer junto com a câmera
 var _dragging := false
@@ -119,25 +119,28 @@ func _ready() -> void:
 	_build_manager.placement_failed.connect(_hud.show_message)
 	_build_manager.placing_changed.connect(
 			func(is_placing: bool): _hud.set_placing(is_placing, _build_manager.can_rotate()))
-	# Começar uma construção no meio de um arrasto desiste do retângulo.
-	_build_manager.placing_changed.connect(func(_is_placing: bool): _cancel_drag())
+	# Durante a construção o botão esquerdo posiciona o prédio, então não arrasta a câmera.
+	# E um clique ou retângulo que estivesse no meio é abandonado.
+	_build_manager.placing_changed.connect(func(is_placing: bool):
+		_camera.left_drag_enabled = not is_placing
+		_cancel_press())
 
 
 func _process(_delta: float) -> void:
 	_update_cursor()
-	if _dragging:
+	if _dragging and _press_button == MOUSE_BUTTON_RIGHT:
 		_selection_box.queue_redraw()  # a câmera pode andar durante o arrasto
 
 
 ## O fim e o movimento do arrasto são vistos aqui, antes da interface: assim soltar o botão em
 ## cima de um menu ou do botão Construir não deixa o retângulo preso na tela.
 func _input(event: InputEvent) -> void:
-	if not _press_pending:
+	if _press_button == MOUSE_BUTTON_NONE:
 		return
 	if event is InputEventMouseMotion:
 		if event.position.distance_to(_press_position) > CLICK_DRAG_THRESHOLD:
 			_dragging = true
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+	elif event is InputEventMouseButton and event.button_index == _press_button and not event.pressed:
 		_finish_press(_screen_to_world(event.position))
 
 
@@ -146,9 +149,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_fullscreen()
 	elif event.is_action_pressed("build_house"):  # tecla B
 		_hud.toggle_build_menu()
-	elif not _selected_soldiers.is_empty() and _is_deselect(event):
+	elif event.is_action_pressed("cancel_build") and not _selected_soldiers.is_empty():  # Esc
 		_clear_selection()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	elif event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_start_press(event)
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_F1:
 		# Atalho de teste para ganhar recursos sem coletar.
@@ -191,25 +195,32 @@ func _toggle_fullscreen() -> void:
 	)
 
 
-## O botão esquerdo serve para clicar e para arrastar o retângulo de seleção; só ao soltar dá para
-## saber qual foi. O BuildManager "consome" os cliques de construção, então eles não chegam aqui.
+## Cada botão faz duas coisas, e só ao soltar dá para saber qual foi:
+## esquerdo = clique (selecionar, mover, coletar) ou arrasto da câmera (ver `game_camera.gd`);
+## direito = clique (soltar a seleção) ou retângulo de seleção.
+## O BuildManager "consome" os cliques de construção, então eles não chegam aqui.
 func _start_press(event: InputEventMouseButton) -> void:
-	_press_pending = true
+	_cancel_press()
+	_press_button = event.button_index
 	_press_position = event.position
 	_press_world = _screen_to_world(event.position)
 
 
 func _finish_press(world_point: Vector2) -> void:
+	var button := _press_button
 	var was_dragging := _dragging
-	_cancel_drag()
-	if was_dragging:
-		_select_in_rect(Rect2(_press_world, world_point - _press_world).abs())
-	else:
+	_cancel_press()
+	if button == MOUSE_BUTTON_RIGHT:
+		if was_dragging:
+			_select_in_rect(Rect2(_press_world, world_point - _press_world).abs())
+		else:
+			_clear_selection()
+	elif not was_dragging:
 		_on_world_clicked(world_point)
 
 
-func _cancel_drag() -> void:
-	_press_pending = false
+func _cancel_press() -> void:
+	_press_button = MOUSE_BUTTON_NONE
 	_dragging = false
 	_selection_box.queue_redraw()
 
@@ -219,7 +230,7 @@ func _screen_to_world(point: Vector2) -> Vector2:
 
 
 func _draw_selection_box() -> void:
-	if not _dragging:
+	if not _dragging or _press_button != MOUSE_BUTTON_RIGHT:
 		return
 	var rect := Rect2(_press_world, get_global_mouse_position() - _press_world).abs()
 	_selection_box.draw_rect(rect, BOX_FILL)
@@ -285,11 +296,6 @@ func _clear_selection() -> void:
 		soldier.set_selected(false)
 	_selected_soldiers.clear()
 	_hud.set_selection(0)
-
-
-func _is_deselect(event: InputEvent) -> bool:
-	return event.is_action_pressed("cancel_build") or (event is InputEventMouseButton \
-			and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
 
 
 ## Manda cada selecionado para um ponto diferente em volta do clique, para não se empilharem.

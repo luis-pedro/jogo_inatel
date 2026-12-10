@@ -12,7 +12,7 @@ const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const MESSAGE_SECONDS := 2.0
 
 ## Dica enquanto há guerreiros selecionados.
-const SELECTION_HINT := "Guerreiros: %d   |   Clique no mapa: mover   |   Clique ou arraste: somar   |   Clique direito / Esc: soltar"
+const SELECTION_HINT := "Guerreiros: %d   |   Clique no mapa: mover   |   Clique em outro ou arraste com o direito: somar   |   Clique direito / Esc: soltar"
 
 ## Construções que aparecem no menu, na ordem.
 @export var buildings: Array[BuildingData] = []
