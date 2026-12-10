@@ -57,7 +57,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 ## Quartel e guerreiros
 
-- **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo. Recurso que falta aparece em **vermelho**. Clicar num cartão começa a posicionar. Só a **casa** pode ser girada com R.
+- **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo. Recurso que falta aparece em **vermelho**. Clicar num cartão começa a posicionar; depois de colocar a obra, o modo de construção termina (para outra, abra o menu de novo). Só a **casa** pode ser girada com R.
 - **Quartel:** 3×2 células, **50 madeira** (depois também pedra), erguido por um aldeão em 12 s. Não gera aldeões.
 - **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
