@@ -59,7 +59,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 ## Quartel e guerreiros
 
-- **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo. Recurso que falta aparece em **vermelho**. Clicar num cartão começa a posicionar; depois de colocar a obra, o modo de construção termina (para outra, abra o menu de novo). Só a **casa** pode ser girada com R.
+- **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo (quantidade e ícone do recurso). A quantidade que falta aparece em **vermelho**. Clicar num cartão começa a posicionar; depois de colocar a obra, o modo de construção termina (para outra, abra o menu de novo). Só a **casa** pode ser girada com R.
 - **Quartel:** 3×2 células, **50 madeira e 30 pedra**, erguido por um aldeão em 12 s. Não gera aldeões.
 - **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
@@ -68,9 +68,9 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 ## Combate
 
-- **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Sobre um inimigo o cursor vira uma **espada**. Se o inimigo se afastar, o guerreiro vai atrás. Mandar para outro lugar encerra o ataque.
+- **Atacar:** com guerreiros selecionados, clicar num inimigo faz cada um ir para um lado dele e golpear. Sobre um inimigo o cursor vira uma **espada**. O guerreiro mira onde o inimigo está agora: se ele andar, vai atrás, e se os dois se encontrarem no caminho a luta começa ali. Mandar para outro lugar encerra o ataque.
 - **Alcance do guerreiro:** sem ordem para cumprir, vai sozinho atrás do inimigo que entrar a cerca de 3 células do posto dele (o lugar para onde foi mandado ou a porta do quartel) e depois volta. Enquanto está indo para onde você mandou, não se distrai.
-- **Recuperação:** o guerreiro que passa 6 s sem lutar nem apanhar recupera 2 de vida por segundo (de quase morto a cheio em ~50 s), com cruzes verdes subindo a cada 2 s (sem o círculo do healer). O inimigo não se cura. **Planejado:** healer (Monk).
+- **Recuperação:** o guerreiro que passa 6 s sem lutar nem apanhar recupera 1 de vida por segundo (de quase morto a cheio em ~100 s). Mandar andar ou atacar interrompe a cura, que só recomeça 6 s depois de ele chegar, com cruzes verdes subindo a cada 2 s (sem o círculo do healer). O inimigo não se cura. **Planejado:** healer (Monk).
 - **Revide:** quem está parado e apanha devolve o golpe, se o agressor estiver ao alcance.
 - **Vida:** guerreiro 100, golpe 12 por segundo. A barra aparece depois do primeiro dano. Quem zera tomba, levanta poeira e some.
 - **Inimigo de teste (temporário):** um guerreiro vermelho (120 de vida, golpe 8) que guarda um posto longe da vila. Ataca o guerreiro que entrar no território dele (5 células em volta do posto), persegue quem recuar enquanto estiver no território (um pouco mais devagar que o guerreiro) e depois volta. Ignora os aldeões. Em build de debug, **F2** cria outro onde está o mouse.
