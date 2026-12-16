@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Pausa, menu inicial e "como jogar", por cima do mapa. Enquanto uma dessas telas está aberta a
-## árvore da cena fica pausada; este nó é o único que continua rodando. O jogo começa direto na
-## partida: o menu inicial só aparece por "Menu principal", na pausa.
+## árvore da cena fica pausada; este nó é o único que continua rodando. O jogo abre no menu
+## inicial.
 
 ## A tela inicial ou a pausa abriu: quem joga larga o que estava fazendo.
 signal opened
@@ -31,8 +31,8 @@ const CONTROLS := [
 	["Tela cheia", "F11"],
 ]
 
-## Vale entre recarregamentos da cena: "Menu principal" recarrega e abre a tela inicial.
-static var open_title := false
+## Vale entre recarregamentos da cena: "Reiniciar" volta direto para o jogo, sem a tela inicial.
+static var skip_title := false
 
 var _screen := Screen.NONE
 var _shade := ColorRect.new()
@@ -56,8 +56,8 @@ func _ready() -> void:
 	_create_title()
 	_create_pause()
 	_create_help()
-	_show(Screen.TITLE if open_title else Screen.NONE)
-	open_title = false
+	_show(Screen.NONE if skip_title else Screen.TITLE)
+	skip_title = false
 
 
 func is_open() -> bool:
@@ -104,7 +104,7 @@ func _show(screen: Screen) -> void:
 
 
 func _restart(to_title: bool) -> void:
-	open_title = to_title
+	skip_title = not to_title
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
