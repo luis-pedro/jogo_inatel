@@ -120,6 +120,8 @@ Assets disponíveis em `assets/Units/<Cor> Units/`:
 
 ## 10. Interface (HUD)
 
+**Menus:** o jogo abre na **tela inicial** (Jogar, Como jogar, Tela cheia e Sair; sem "Sair" no navegador), por cima do mapa pausado. **Pausa** com Esc (quando não há nada para cancelar), P ou o botão no canto: Continuar, Como jogar, Tela cheia, Reiniciar e Menu principal.
+
 **Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · arrastar com o botão direito desenha um retângulo que seleciona guerreiros · roda do mouse dá zoom · **B** (ou botão) abre o menu de construção · **R** gira a casa (3 orientações) · clique no quartel abre o treino · clique em guerreiros os seleciona e o clique no mapa os move · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
 
 - Contadores de recursos (comida, ouro, madeira, pedra) e população.

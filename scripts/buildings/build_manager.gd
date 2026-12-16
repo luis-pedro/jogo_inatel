@@ -38,6 +38,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("cancel_build"):
 		stop_placing()
+		get_viewport().set_input_as_handled()  # senão o mesmo Esc abriria a pausa
 	elif event.is_action_pressed("rotate_building") and can_rotate():
 		_variant = (_variant + 1) % _current.textures.size()
 	elif event is InputEventMouseButton and event.pressed:
