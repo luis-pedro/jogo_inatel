@@ -32,12 +32,12 @@ const CREDITS := [
 const CONTROLS := [
 	["Coletar", "Clique numa árvore, pedra, minério de ouro ou ovelha"],
 	["Construir", "Selecione o botão B para construir e R para rotacionar"],
-	["Guerreiros", "Construa o quartel e clique nele para treinar (custa comida, ouro e 1 aldeão).\n"
-			+ "Clique num guerreiro para selecioná-lo, ou arraste com o botão direito para pegar vários."],
-	["Mover e atacar", "Com guerreiros selecionados, clique no chão ou no inimigo"],
+	["Guerreiros", "Construa o quartel e clique nele para treinar.\n"
+			+ "Clique num guerreiro para selecioná-lo, ou arraste com o botão direito para selecionar vários."],
+	["Mover e atacar", "Com guerreiros selecionados, clique no chão para movimentá-los ou no inimigo para atacar"],
 	["Câmera", "Arraste com o botão esquerdo, ou WASD / setas; a rodinha dá zoom"],
-	["Pausar", "Esc ou P"],
-	["Tela cheia", "Selecione F11"],
+	["Pausar", "Aperte a tecla Esc para pausar e despausar"],
+	["Tela cheia", "Aperte a tecla F11"],
 ]
 
 ## Vale entre recarregamentos da cena: "Reiniciar" volta direto para o jogo, sem a tela inicial.
@@ -103,8 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_open():
 		return
-	var pause_key: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P
-	if event.is_action_pressed("cancel_build") or pause_key:
+	if event.is_action_pressed("cancel_build"):  # Esc
 		if _screen == Screen.HELP or _screen == Screen.CREDITS:
 			_show(Screen.TITLE)
 		elif _screen == Screen.PAUSE:

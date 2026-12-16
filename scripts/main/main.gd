@@ -204,8 +204,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_menu.open_pause()
 		else:
 			_clear_selection()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
-		_menu.open_pause()
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_start_press(event)
