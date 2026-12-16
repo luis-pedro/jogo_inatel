@@ -23,7 +23,8 @@ const BUTTON_SIZE := Vector2(360, 64)
 const GOAL := "Cresça o seu reino: colete recursos, construa casas e um quartel, treine guerreiros\ne derrote o inimigo vermelho que vive longe da vila."
 ## [quem ou o quê, nome]
 const CREDITS := [
-	["Desenvolvimento", "Luis Pedro Costa e Bacchioo"],
+	["Desenvolvimento", "Luis Pedro Costa"],
+	["Coordenador do projeto", "Renzo Paranaíba Mesquita"],
 	["Arte", "Tiny Swords, por Pixel Frog"],
 	["Motor", "Godot Engine"],
 	["Projeto", "FETIN, Inatel"],
