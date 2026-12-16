@@ -13,12 +13,12 @@ const MESSAGE_SECONDS := 2.0
 
 ## Linhas do painel do canto, de cima para baixo: tipo do ícone e o que aparece ao parar o mouse.
 const STATS := {
-	"villager": "Aldeões: livres / total",
-	"warrior": "Guerreiros",
-	"food": "Comida",
-	"gold": "Ouro",
 	"wood": "Madeira",
 	"stone": "Pedra",
+	"food": "Comida",
+	"gold": "Ouro",
+	"villager": "Aldeões: livres / total",
+	"warrior": "Guerreiros",
 }
 const STAT_ICON_SIZE := Vector2(40, 40)
 const STAT_TEXT_COLOR := Color(0.98, 0.93, 0.8)
@@ -210,7 +210,7 @@ func _create_stats_panel() -> void:
 	column.add_theme_constant_override("separation", 8)
 	panel.add_child(column)
 	for type in STATS:
-		if type == "food":
+		if type == "villager":
 			column.add_child(HSeparator.new())  # separa a população dos recursos
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
