@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Interface: recursos, população, mensagens, menu de construção (tecla B) e menu de treino
+## Interface: painel de recursos e população (canto inferior direito), mensagens, menu de construção (tecla B) e menu de treino
 ## (aberto ao clicar num quartel).
 
 signal build_requested(data: BuildingData)
@@ -10,6 +10,18 @@ signal menu_opened
 const OptionCard := preload("res://scripts/ui/option_card.gd")
 const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const MESSAGE_SECONDS := 2.0
+
+## Linhas do painel do canto, de cima para baixo: tipo do ícone e o que aparece ao parar o mouse.
+const STATS := {
+	"villager": "Aldeões: livres / total",
+	"warrior": "Guerreiros",
+	"food": "Comida",
+	"gold": "Ouro",
+	"wood": "Madeira",
+	"stone": "Pedra",
+}
+const STAT_ICON_SIZE := Vector2(40, 40)
+const STAT_TEXT_COLOR := Color(0.98, 0.93, 0.8)
 
 ## Dica enquanto há guerreiros selecionados.
 const SELECTION_HINT := "Guerreiros: %d   |   Clique no mapa: mover   |   Clique em outro ou arraste com o direito: somar   |   Clique direito / Esc: soltar"
@@ -27,9 +39,8 @@ var _train_title: Label
 var _train_status: Label
 var _train_card: OptionCard
 var _trainer: TrainerScript
+var _stat_labels: Dictionary = {}  # tipo (ver `STATS`) -> Label
 
-@onready var _resources: Label = %ResourcesLabel
-@onready var _population: Label = %PopulationLabel
 @onready var _build_button: Button = %BuildButton
 @onready var _hint: Label = %HintLabel
 @onready var _message: Label = %MessageLabel
@@ -41,6 +52,7 @@ func _ready() -> void:
 	_build_button.pressed.connect(toggle_build_menu)
 	_create_build_menu()
 	_create_train_menu()
+	_create_stats_panel()
 	GameState.resources_changed.connect(_update_resources)
 	GameState.villagers_changed.connect(_update_population)
 	GameState.villagers_changed.connect(_refresh_cards)
@@ -156,19 +168,62 @@ func _create_train_menu() -> void:
 ## Painel de madeira, centralizado na parte de baixo da tela.
 func _create_panel(content: Control) -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.36, 0.23, 0.14, 0.95)
-	style.border_color = Color(0.2, 0.12, 0.07)
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(14)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", _wood_style())
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.visible = false
 	panel.add_child(content)
 	_build_button.get_parent().add_child(panel)
 	_build_button.get_parent().move_child(panel, 0)
 	return panel
+
+
+func _wood_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.36, 0.23, 0.14, 0.95)
+	style.border_color = Color(0.2, 0.12, 0.07)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(12)
+	style.set_content_margin_all(14)
+	return style
+
+
+## Painel do canto inferior direito: um item por linha, ícone e quantidade. Os avisos aparecem
+## logo acima dele.
+func _create_stats_panel() -> void:
+	var corner := VBoxContainer.new()
+	corner.size_flags_horizontal = Control.SIZE_SHRINK_END
+	corner.size_flags_vertical = Control.SIZE_SHRINK_END
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Margin.add_child(corner)
+	_message.reparent(corner)
+	_message.size_flags_horizontal = Control.SIZE_SHRINK_END
+	# Contorno escuro: sem ele o aviso some em cima da grama.
+	_message.add_theme_color_override("font_outline_color", Color(0.15, 0.09, 0.05))
+	_message.add_theme_constant_override("outline_size", 8)
+	_message.add_theme_font_size_override("font_size", 22)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _wood_style())
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	corner.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	panel.add_child(column)
+	for type in STATS:
+		if type == "food":
+			column.add_child(HSeparator.new())  # separa a população dos recursos
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.tooltip_text = STATS[type]
+		var icon := OptionCard.make_icon(type, STAT_ICON_SIZE)
+		row.add_child(icon)
+		var label := Label.new()
+		label.custom_minimum_size.x = 80  # o painel não muda de largura quando o número cresce
+		label.add_theme_font_size_override("font_size", 28)
+		label.add_theme_color_override("font_color", STAT_TEXT_COLOR)
+		row.add_child(label)
+		_stat_labels[type] = label
+		column.add_child(row)
 
 
 func _create_panel_label(font_size: int) -> Label:
@@ -200,10 +255,8 @@ func _on_train_pressed() -> void:
 
 
 func _update_resources(resources: Dictionary) -> void:
-	_resources.text = "Comida: %d    Ouro: %d    Madeira: %d    Pedra: %d" % [
-		resources.get("food", 0), resources.get("gold", 0), resources.get("wood", 0),
-		resources.get("stone", 0)
-	]
+	for type in resources:
+		_stat_labels[type].text = str(resources[type])
 	_refresh_cards()
 
 
@@ -222,6 +275,5 @@ func _refresh_cards() -> void:
 
 
 func _update_population() -> void:
-	_population.text = "Aldeões: %d disponíveis / %d no total    Guerreiros: %d" % [
-		GameState.available_villagers(), GameState.population, GameState.soldiers
-	]
+	_stat_labels["villager"].text = "%d / %d" % [GameState.available_villagers(), GameState.population]
+	_stat_labels["warrior"].text = str(GameState.soldiers)
