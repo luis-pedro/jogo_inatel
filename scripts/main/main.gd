@@ -61,6 +61,8 @@ const SceneryScript := preload("res://scripts/world/scenery.gd")
 const CloudsScript := preload("res://scripts/world/clouds.gd")
 const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const UnitData := preload("res://scripts/units/unit_data.gd")
+const MenuScript := preload("res://scripts/ui/menu.gd")
+const TitleDemoScript := preload("res://scripts/ui/title_demo.gd")
 const STONE_SCENE := preload("res://scenes/resources/stone_rock.tscn")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
@@ -100,6 +102,7 @@ var _selection_box := Node2D.new()
 var _tool_cursors := {}  # tipo de recurso -> Image
 var _active_cursor := ""  # recurso sob o mouse ("" = cursor padrão)
 var _selected_soldiers: Array[Node2D] = []
+var _menu := MenuScript.new()
 
 @onready var _world: World = $World
 @onready var _camera: GameCamera = $Camera
@@ -143,6 +146,36 @@ func _ready() -> void:
 		_camera.left_drag_enabled = not is_placing
 		_cancel_press())
 
+	# Por último: o menu abre por cima de tudo e pausa o jogo já montado.
+	_menu.opened.connect(_on_menu_opened)
+	_menu.closed.connect(func(): _hud.visible = true)
+	add_child(_menu)
+	if _menu.is_title():
+		_start_demo()
+
+
+## Atrás do menu inicial o jogo roda sozinho: quem olha não manda em nada.
+func _start_demo() -> void:
+	set_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	_camera.set_process(false)
+	_camera.set_process_unhandled_input(false)
+	var demo := TitleDemoScript.new()
+	demo.setup(_build_manager, _world, _camera, _assign_gatherer, _spawn_soldier)
+	add_child(demo)
+
+
+## Larga o que estava no meio. Na tela inicial o painel do jogo também some.
+func _on_menu_opened() -> void:
+	_cancel_press()
+	_build_manager.stop_placing()
+	_hud.close_menus()
+	_hud.visible = _menu.is_paused()
+	_active_cursor = ""
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	Input.set_custom_mouse_cursor(null)
+
 
 func _process(_delta: float) -> void:
 	_update_cursor()
@@ -163,12 +196,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_fullscreen"):
-		_toggle_fullscreen()
-	elif event.is_action_pressed("build_house"):  # tecla B
+	if event.is_action_pressed("build_house"):  # tecla B
 		_hud.toggle_build_menu()
-	elif event.is_action_pressed("cancel_build") and not _selected_soldiers.is_empty():  # Esc
-		_clear_selection()
+	elif event.is_action_pressed("cancel_build"):  # Esc
+		# Primeiro solta os guerreiros; sem nada para cancelar, pausa.
+		if _selected_soldiers.is_empty():
+			_menu.open_pause()
+		else:
+			_clear_selection()
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_start_press(event)
@@ -209,13 +244,6 @@ func _update_cursor() -> void:
 		cursor,
 		Input.CURSOR_ARROW,
 		Vector2(cursor.get_size()) / 2.0 if cursor != null else Vector2.ZERO
-	)
-
-
-func _toggle_fullscreen() -> void:
-	var is_fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(
-		DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN
 	)
 
 
