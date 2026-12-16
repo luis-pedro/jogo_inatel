@@ -35,7 +35,7 @@ Coletar recursos ──► Construir / Recrutar ──► Expandir território
 | Pedra | Construir o quartel | Pedras da grama (mineradas por aldeões) | `Terrain/Decorations/Rocks` |
 | Madeira | Construções | Árvores (4 tipos, sorteados no mapa; cada uma deixa o toco do seu tipo) | `Terrain/Resources/Wood` |
 
-Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida, 20 ouro, 100 madeira e 0 pedra**.
+Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 madeira**; comida, ouro e pedra começam em zero e precisam ser coletados.
 
 ## 4. População
 
@@ -61,7 +61,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 
 - **Menu de construção (B):** abre embaixo da tela um cartão por construção, com o nome, a imagem e o custo (quantidade e ícone do recurso). A quantidade que falta aparece em **vermelho**. Clicar num cartão começa a posicionar; depois de colocar a obra, o modo de construção termina (para outra, abra o menu de novo). Só a **casa** pode ser girada com R.
 - **Quartel:** 3×2 células, **50 madeira e 30 pedra**, erguido por um aldeão em 12 s. Não gera aldeões.
-- **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **20 comida, 10 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
+- **Treinar:** clicar no quartel pronto abre o menu dele. Um guerreiro custa **30 comida, 20 ouro e 1 aldeão**: o aldeão livre mais próximo anda até a porta, entra e, após 8 s, sai como guerreiro. Até 5 na fila.
 - **Último aldeão:** pelo menos um aldeão sempre fica no reino, senão não haveria como coletar nem construir.
 - **Guerreiro:** não coleta nem constrói. Recém-treinado, faz ronda perto do quartel.
 - **Comandar:** clicar num guerreiro o seleciona (moldura nos cantos) e clicar em outros os soma à seleção, ou arrastar com o botão direito um retângulo em volta de vários (**Planejado:** um ícone na tela indicando isso); clicar num lugar do mapa faz os selecionados caminharem até lá, lado a lado, e ficarem. Obstáculos são contornados; clicar em cima de um leva ao espaço livre ao lado. Clicar num selecionado o tira da seleção; clique direito ou Esc soltam todos. Com guerreiros selecionados, as ações dos aldeões (coletar, treinar, construir) ficam desligadas.
@@ -73,7 +73,7 @@ Valores iniciais provisórios (em `scripts/autoload/game_state.gd`): **50 comida
 - **Recuperação:** o guerreiro que passa 6 s sem lutar nem apanhar recupera 1 de vida por segundo (de quase morto a cheio em ~100 s). Mandar andar ou atacar interrompe a cura, que só recomeça 6 s depois de ele chegar, com cruzes verdes subindo a cada 2 s (sem o círculo do healer). O inimigo não se cura. **Planejado:** healer (Monk).
 - **Revide:** quem está parado e apanha devolve o golpe, se o agressor estiver ao alcance.
 - **Vida:** guerreiro 100, golpe 12 por segundo. A barra aparece depois do primeiro dano. Quem zera tomba, levanta poeira e some.
-- **Inimigo de teste (temporário):** um guerreiro vermelho (120 de vida, golpe 8) que guarda um posto longe da vila. Ataca o guerreiro que entrar no território dele (5 células em volta do posto), persegue quem recuar enquanto estiver no território (um pouco mais devagar que o guerreiro) e depois volta. Ignora os aldeões. Em build de debug, **F2** cria outro onde está o mouse.
+- **Inimigo de teste (temporário):** um guerreiro vermelho (180 de vida, golpe 11: um guerreiro sozinho perde, dois vencem) que guarda um posto longe da vila. Ataca o guerreiro que entrar no território dele (5 células em volta do posto), persegue quem recuar enquanto estiver no território (um pouco mais devagar que o guerreiro) e depois volta. Ignora os aldeões. Em build de debug, **F2** cria outro onde está o mouse.
 
 ## Cenário
 

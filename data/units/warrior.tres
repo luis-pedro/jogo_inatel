@@ -14,7 +14,7 @@ display_name = "Guerreiro"
 scene = ExtResource("2")
 portrait = SubResource("portrait")
 cost = {
-"food": 20,
-"gold": 10
+"food": 30,
+"gold": 20
 }
 train_time = 8.0
