@@ -62,6 +62,7 @@ const CloudsScript := preload("res://scripts/world/clouds.gd")
 const TrainerScript := preload("res://scripts/buildings/trainer.gd")
 const UnitData := preload("res://scripts/units/unit_data.gd")
 const MenuScript := preload("res://scripts/ui/menu.gd")
+const TitleDemoScript := preload("res://scripts/ui/title_demo.gd")
 const STONE_SCENE := preload("res://scenes/resources/stone_rock.tscn")
 
 ## As ovelhas vivem em rebanhos, num pasto sem árvores em volta (ver `Flock`).
@@ -149,6 +150,20 @@ func _ready() -> void:
 	_menu.opened.connect(_on_menu_opened)
 	_menu.closed.connect(func(): _hud.visible = true)
 	add_child(_menu)
+	if _menu.is_title():
+		_start_demo()
+
+
+## Atrás do menu inicial o jogo roda sozinho: quem olha não manda em nada.
+func _start_demo() -> void:
+	set_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	_camera.set_process(false)
+	_camera.set_process_unhandled_input(false)
+	var demo := TitleDemoScript.new()
+	demo.setup(_build_manager, _world, _camera, _assign_gatherer, _spawn_soldier)
+	add_child(demo)
 
 
 ## Larga o que estava no meio. Na tela inicial o painel do jogo também some.

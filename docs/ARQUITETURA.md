@@ -43,7 +43,8 @@ Scripts ligados a uma única cena podem ficar na mesma pasta da cena (`house.tsc
 | Tipos de árvore | `scripts/resources/tree_data.gd`, `data/trees/tree1..4.tres` | `TreeData`: sprites da árvore e do toco, tamanho de frame, altura da base de cada um, área clicável, faixa de madeira (`wood_min`/`wood_max`) e de tempo de rebrota (`regrow_time_min`/`regrow_time_max`). A `WoodTree` lê esses dados; `main.gd` sorteia um tipo por árvore. Para um tipo novo, duplique um `.tres` e adicione a `TREE_TYPES`. |
 | Sprites | `scripts/core/sprite_sheets.gd` | `SpriteSheets.add_animation()` fatia faixas horizontais de frames em `SpriteFrames`. |
 | Interface | `scripts/ui/hud.gd`, `option_card.gd` | Recursos, população, menu de construção (B) e de treino. Os cartões pintam de vermelho o que falta. |
-| Menus | `scripts/ui/menu.gd` | Menu inicial, pausa e "como jogar", criados por código. Pausa a árvore; é o único nó com `PROCESS_MODE_ALWAYS`. Trata também o F11. |
+| Menus | `scripts/ui/menu.gd` | Menu inicial (como jogar, créditos) e pausa, criados por código. Só a pausa pausa a árvore; é o único nó com `PROCESS_MODE_ALWAYS`. Trata também o F11. |
+| Fundo do menu | `scripts/ui/title_demo.gd` | O jogo rodando sozinho atrás do menu (controles desligados em `main.gd`). "Jogar" recarrega a cena. |
 
 Para adicionar um prédio novo: inclua o `.tres` em `buildings` no `hud.tscn` e duplique `data/buildings/house.tres`, troque `display_name`, `textures` (uma por orientação), `door_directions`, `footprint`, `cost`, `build_time` e `construction_site_texture` (o canteiro; pode reaproveitar o da casa).
 
