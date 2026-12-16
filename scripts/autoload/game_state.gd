@@ -10,11 +10,11 @@ signal soldiers_changed
 ## Cada casa construída gera esta quantidade de aldeões.
 const VILLAGERS_PER_HOUSE := 2
 
-## Recursos iniciais (valores provisórios, ajustar no balanceamento).
+## Recursos iniciais: só madeira para começar; comida, ouro e pedra o jogador precisa coletar.
 const STARTING_RESOURCES := {
-	"food": 50,
-	"gold": 20,
-	"wood": 100,
+	"food": 0,
+	"gold": 0,
+	"wood": 50,
 	"stone": 0,
 }
 

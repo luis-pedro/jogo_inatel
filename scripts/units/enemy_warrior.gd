@@ -3,8 +3,8 @@ extends "res://scripts/units/warrior.gd"
 ## mesma do guerreiro (`_decide`), com outro alvo, um alcance maior e uma corrida mais lenta.
 ## Ignora os aldeões.
 
-const ENEMY_HEALTH := 120
-const ENEMY_DAMAGE := 8
+const ENEMY_HEALTH := 180
+const ENEMY_DAMAGE := 11
 ## Raio do território (px), contado a partir do posto, e não de onde ele está: assim não dá para
 ## arrastá-lo pelo mapa inteiro.
 const ENEMY_SIGHT_RANGE := 320.0
