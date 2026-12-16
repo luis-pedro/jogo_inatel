@@ -10,6 +10,8 @@ const ICONS := {
 	"wood": [preload("res://assets/UI Elements/UI Elements/Icons/Icon_02.png"), Rect2i()],
 	"stone": [preload("res://assets/Terrain/Decorations/Rocks/Rock2.png"), Rect2i()],
 	"villager": [preload("res://assets/Units/Blue Units/Pawn/Pawn_Idle.png"), Rect2i(0, 0, 192, 192)],
+	"build": [preload("res://assets/Terrain/Resources/Tools/Tool_01.png"), Rect2i()],
+	"warrior": [preload("res://assets/Units/Blue Units/Warrior/Warrior_Idle.png"), Rect2i(0, 0, 192, 192)],
 }
 const ICON_SIZE := Vector2(34, 34)
 const CARD_SIZE := Vector2(216, 230)
@@ -60,7 +62,7 @@ func setup(title: String, picture: Texture2D, cost: Dictionary) -> void:
 		var label := _label(str(cost[type]), 22)
 		_cost_labels[type] = label
 		item.add_child(label)
-		item.add_child(_icon(type))
+		item.add_child(make_icon(type))
 		costs.add_child(item)
 
 
@@ -71,7 +73,8 @@ func refresh(resources: Dictionary) -> void:
 		_cost_labels[type].add_theme_color_override("font_color", MISSING_COLOR if missing else TEXT_COLOR)
 
 
-func _icon(type: String) -> TextureRect:
+## Ícone de um tipo de `ICONS`, sem a sobra transparente. O painel do HUD usa os mesmos.
+static func make_icon(type: String, size := ICON_SIZE) -> TextureRect:
 	var texture: Texture2D = ICONS[type][0]
 	var frame: Rect2i = ICONS[type][1]
 	if not frame.has_area():
@@ -85,7 +88,7 @@ func _icon(type: String) -> TextureRect:
 	icon.texture = cropped
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = ICON_SIZE
+	icon.custom_minimum_size = size
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon
 
