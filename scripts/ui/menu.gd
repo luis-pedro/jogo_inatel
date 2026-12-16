@@ -30,15 +30,14 @@ const CREDITS := [
 ]
 ## [o que fazer, como]
 const CONTROLS := [
-	["Coletar", "Clique numa árvore, pedra, veio de ouro ou ovelha"],
-	["Construir", "B ou o botão Construir; clique no mapa para posicionar (R gira a casa)"],
-	["Treinar", "Clique no quartel pronto"],
-	["Selecionar", "Clique no guerreiro, ou arraste com o botão direito para pegar vários"],
+	["Coletar", "Clique numa árvore, pedra, minério de ouro ou ovelha"],
+	["Construir", "Selecione o botão B para construir e R para rotacionar"],
+	["Guerreiros", "Construa o quartel e clique nele para treinar (custa comida, ouro e 1 aldeão).\n"
+			+ "Clique num guerreiro para selecioná-lo, ou arraste com o botão direito para pegar vários."],
 	["Mover e atacar", "Com guerreiros selecionados, clique no chão ou no inimigo"],
-	["Soltar", "Clique direito ou Esc"],
 	["Câmera", "Arraste com o botão esquerdo, ou WASD / setas; a rodinha dá zoom"],
 	["Pausar", "Esc ou P"],
-	["Tela cheia", "F11"],
+	["Tela cheia", "Selecione F11"],
 ]
 
 ## Vale entre recarregamentos da cena: "Reiniciar" volta direto para o jogo, sem a tela inicial.
