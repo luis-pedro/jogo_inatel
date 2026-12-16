@@ -16,8 +16,8 @@ const LIGHT_TEXT := Color(0.97, 0.91, 0.76)
 const SHADE := Color(0.05, 0.08, 0.1, 0.5)
 ## Na tela inicial o fundo quase não escurece, para o jogo aparecer.
 const TITLE_SHADE := Color(0.05, 0.08, 0.1, 0.15)
-const TITLE_BUTTON := Color(0.16, 0.31, 0.5, 0.95)
-const TITLE_BUTTON_BORDER := Color(0.55, 0.72, 0.87)
+## Mostrada no canto da tela inicial. Aumentar a cada entrega.
+const VERSION := "Primeira versão  •  v1.0"
 const BUTTON_SIZE := Vector2(360, 64)
 
 const GOAL := "Cresça o seu reino: colete recursos, construa casas e um quartel, treine guerreiros\ne derrote o inimigo vermelho que vive longe da vila."
@@ -48,6 +48,7 @@ var _screen := Screen.NONE
 var _shade := ColorRect.new()
 var _pages := {}  # Screen -> Control
 var _pause_button: Button
+var _version: Label
 
 
 func _ready() -> void:
@@ -61,6 +62,14 @@ func _ready() -> void:
 
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_shade)
+
+	_version = _label(VERSION, 22, LIGHT_TEXT)
+	_version.add_theme_color_override("font_outline_color", PANEL_BORDER)
+	_version.add_theme_constant_override("outline_size", 10)
+	_version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	_version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_version)
 
 	_create_title()
 	_create_pause()
@@ -110,6 +119,7 @@ func _show(screen: Screen) -> void:
 	_shade.visible = is_open()
 	_shade.color = SHADE if screen in [Screen.PAUSE, Screen.HELP, Screen.CREDITS] else TITLE_SHADE
 	_pause_button.visible = not is_open()
+	_version.visible = screen == Screen.TITLE
 	for page in _pages:
 		_pages[page].visible = page == screen
 	get_tree().paused = screen == Screen.PAUSE
@@ -151,7 +161,7 @@ func _create_title() -> void:
 	if not OS.has_feature("web"):
 		buttons.append(_button("Sair", get_tree().quit))
 	for button: Button in buttons:
-		_paint(button, TITLE_BUTTON, TITLE_BUTTON_BORDER, Color.WHITE)
+		_paint(button, PANEL_COLOR, PANEL_BORDER, LIGHT_TEXT)  # o marrom dos painéis
 		column.add_child(button)
 
 
