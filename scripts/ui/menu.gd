@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Menu inicial, pausa e "como jogar", por cima do mapa. Enquanto uma dessas telas está aberta a
-## árvore da cena fica pausada; este nó é o único que continua rodando.
+## Pausa, menu inicial e "como jogar", por cima do mapa. Enquanto uma dessas telas está aberta a
+## árvore da cena fica pausada; este nó é o único que continua rodando. O jogo começa direto na
+## partida: o menu inicial só aparece por "Menu principal", na pausa.
 
 ## A tela inicial ou a pausa abriu: quem joga larga o que estava fazendo.
 signal opened
@@ -30,12 +31,10 @@ const CONTROLS := [
 	["Tela cheia", "F11"],
 ]
 
-## Vale entre recarregamentos da cena: "Reiniciar" volta direto para o jogo, sem a tela inicial.
-static var skip_title := false
+## Vale entre recarregamentos da cena: "Menu principal" recarrega e abre a tela inicial.
+static var open_title := false
 
 var _screen := Screen.NONE
-## Para onde o "Voltar" do "como jogar" leva.
-var _help_from := Screen.TITLE
 var _shade := ColorRect.new()
 var _pages := {}  # Screen -> Control
 var _pause_button: Button
@@ -57,8 +56,8 @@ func _ready() -> void:
 	_create_title()
 	_create_pause()
 	_create_help()
-	_show(Screen.NONE if skip_title else Screen.TITLE)
-	skip_title = false
+	_show(Screen.TITLE if open_title else Screen.NONE)
+	open_title = false
 
 
 func is_open() -> bool:
@@ -84,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pause_key: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P
 	if event.is_action_pressed("cancel_build") or pause_key:
 		if _screen == Screen.HELP:
-			_show(_help_from)
+			_show(Screen.TITLE)
 		elif _screen == Screen.PAUSE:
 			_show(Screen.NONE)
 		get_viewport().set_input_as_handled()
@@ -104,13 +103,8 @@ func _show(screen: Screen) -> void:
 		closed.emit()
 
 
-func _open_help() -> void:
-	_help_from = _screen
-	_show(Screen.HELP)
-
-
 func _restart(to_title: bool) -> void:
-	skip_title = not to_title
+	open_title = to_title
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -126,7 +120,7 @@ func _create_title() -> void:
 	var column := _create_page(Screen.TITLE)
 	column.add_child(_label(ProjectSettings.get_setting("application/config/name"), 56, LIGHT_TEXT))
 	column.add_child(_button("Jogar", _show.bind(Screen.NONE)))
-	column.add_child(_button("Como jogar", _open_help))
+	column.add_child(_button("Como jogar", _show.bind(Screen.HELP)))
 	column.add_child(_button("Tela cheia (F11)", _toggle_fullscreen))
 	# No navegador não existe "sair": é só fechar a aba.
 	if not OS.has_feature("web"):
@@ -137,8 +131,6 @@ func _create_pause() -> void:
 	var column := _create_page(Screen.PAUSE)
 	column.add_child(_label("Jogo pausado", 40, LIGHT_TEXT))
 	column.add_child(_button("Continuar", _show.bind(Screen.NONE)))
-	column.add_child(_button("Como jogar", _open_help))
-	column.add_child(_button("Tela cheia (F11)", _toggle_fullscreen))
 	column.add_child(_button("Reiniciar", _restart.bind(false)))
 	column.add_child(_button("Menu principal", _restart.bind(true)))
 
@@ -158,7 +150,7 @@ func _create_help() -> void:
 					Color(1.0, 0.82, 0.4) if column_index == 0 else LIGHT_TEXT)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			grid.add_child(label)
-	column.add_child(_button("Voltar", func(): _show(_help_from)))
+	column.add_child(_button("Voltar", _show.bind(Screen.TITLE)))
 
 
 ## Painel de madeira no meio da tela, com o conteúdo em coluna.
