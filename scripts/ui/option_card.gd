@@ -10,6 +10,7 @@ const ICONS := {
 	"wood": [preload("res://assets/UI Elements/UI Elements/Icons/Icon_02.png"), Rect2i()],
 	"stone": [preload("res://assets/Terrain/Decorations/Rocks/Rock2.png"), Rect2i()],
 	"villager": [preload("res://assets/Units/Blue Units/Pawn/Pawn_Idle.png"), Rect2i(0, 0, 192, 192)],
+	"build": [preload("res://assets/Terrain/Resources/Tools/Tool_01.png"), Rect2i()],
 	"warrior": [preload("res://assets/Units/Blue Units/Warrior/Warrior_Idle.png"), Rect2i(0, 0, 192, 192)],
 }
 const ICON_SIZE := Vector2(34, 34)

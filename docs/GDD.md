@@ -125,6 +125,7 @@ Assets disponíveis em `assets/Units/<Cor> Units/`:
 **Controles (v1):** WASD/setas movem a câmera · arrastar com o botão esquerdo ou do meio move a câmera (o esquerdo só fora do modo de construção) · arrastar com o botão direito desenha um retângulo que seleciona guerreiros · roda do mouse dá zoom · **B** (ou botão) abre o menu de construção · **R** gira a casa (3 orientações) · clique no quartel abre o treino · clique em guerreiros os seleciona e o clique no mapa os move · clique esquerdo confirma / **clique numa árvore manda cortar** (o cursor vira um machado sobre árvores cortáveis) · clique direito/Esc cancela · **F11** alterna tela cheia/janela · **F1** (build de debug) dá +50 de cada recurso.
 
 - Painel no canto inferior direito, um item por linha com ícone e quantidade: madeira, pedra, comida, ouro e, abaixo de um traço, aldeões (livres / total) e guerreiros. O nome aparece ao parar o mouse. Os avisos surgem logo acima.
+- Botão **Construir (B)** no canto inferior esquerdo, com um martelo, no mesmo marrom dos painéis.
 - Menu de construção.
 - **[A definir]**
 

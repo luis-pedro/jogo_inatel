@@ -47,8 +47,7 @@ var _stat_labels: Dictionary = {}  # tipo (ver `STATS`) -> Label
 
 
 func _ready() -> void:
-	_build_button.text = "Construir (B)"
-	_build_button.focus_mode = Control.FOCUS_NONE
+	_style_build_button()
 	_build_button.pressed.connect(toggle_build_menu)
 	_create_build_menu()
 	_create_train_menu()
@@ -185,6 +184,30 @@ func _wood_style() -> StyleBoxFlat:
 	style.set_corner_radius_all(12)
 	style.set_content_margin_all(14)
 	return style
+
+
+## Martelo, nome e tecla, no marrom dos painéis.
+func _style_build_button() -> void:
+	_build_button.text = "Construir (B)"
+	_build_button.focus_mode = Control.FOCUS_NONE
+	_build_button.icon = OptionCard.make_icon("build").texture
+	_build_button.expand_icon = true
+	_build_button.custom_minimum_size = Vector2(250, 66)
+	_build_button.add_theme_constant_override("icon_max_width", 40)
+	_build_button.add_theme_constant_override("h_separation", 12)
+	_build_button.add_theme_font_size_override("font_size", 26)
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_build_button.add_theme_color_override(state, STAT_TEXT_COLOR)
+	# Desligado (com guerreiros selecionados) fica apagado, mas ainda no mesmo estilo.
+	_build_button.add_theme_color_override("font_disabled_color", Color(STAT_TEXT_COLOR, 0.4))
+	_build_button.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.4))
+	var fill: Color = _wood_style().bg_color
+	for state in [["normal", fill], ["hover", fill.lightened(0.15)], ["pressed", fill.darkened(0.12)],
+			["disabled", fill.darkened(0.3)]]:
+		var style := _wood_style()
+		style.bg_color = state[1]
+		style.set_content_margin_all(10)
+		_build_button.add_theme_stylebox_override(state[0], style)
 
 
 ## Painel do canto inferior direito: um item por linha, ícone e quantidade. Os avisos aparecem
